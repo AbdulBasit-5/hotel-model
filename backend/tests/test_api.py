@@ -20,7 +20,7 @@ def test_health_endpoint(client):
     assert 'stage' in data
     assert 'Stage 1' in data['stage']
     assert 'stage_2_status' in data
-    assert 'Future Work' in data['stage_2_status']
+    assert 'stage_2_loaded' in data
 
 def test_overview_endpoint(client):
     """Verify research overview metadata is loaded."""

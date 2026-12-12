@@ -48,6 +48,20 @@ export interface AblationRow {
   brier: number;
 }
 
+export type TabId = 'overview' | 'benchmarks' | 'gate1' | 'simulator' | 'stage2';
+
+export interface CurvePoint {
+  day_from_booking: number;
+  days_before_arrival: number;
+  conditional_survival: number;
+  conditional_cancel_cif: number;
+  conditional_noshow_cif: number;
+  unconditional_survival: number;
+}
+
+/** Chart geometry shared by the Stage 2 SVG charts (viewBox units). */
+export const CHART = { w: 560, h: 240, padL: 44, padR: 16, padT: 14, padB: 34 };
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -57,7 +71,7 @@ export interface AblationRow {
 })
 export class App implements OnInit {
   // Navigation
-  activeTab = signal<'overview' | 'benchmarks' | 'gate1' | 'simulator'>('overview');
+  activeTab = signal<TabId>('overview');
   
   // API URL: dynamically resolved from window.__APP_CONFIG__ or Angular environment
   apiUrl: string = '';
@@ -99,6 +113,18 @@ export class App implements OnInit {
     children: 0,
     arrival_date_month: 'July'
   };
+
+  // ===== Stage 2: Time-to-Cancellation (DC-CRH) =====
+  stage2 = signal<any>(null);
+  s2Hotel = signal<string>('H1');
+  s2CohortMode = signal<'by_hotel' | 'by_deposit' | 'by_segment'>('by_hotel');
+  s2DaysElapsed = 0;
+  s2Otb = { otb_same_night: 22, recent_cancel_rate_30d: 0.27, recent_bookings_30d: 1800 };
+  s2Loading = signal<boolean>(false);
+  s2Result = signal<any>(null);
+  s2Error = signal<string | null>(null);
+  readonly chart = CHART;
+  readonly seriesColors = ['#3b82f6', '#f43f5e', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
 
   // Prediction State (No fake fallback outputs permitted)
   isPredicting = signal<boolean>(false);
@@ -174,6 +200,12 @@ export class App implements OnInit {
       }
     });
 
+    // Stage 2 research results are bundled with the frontend (same file the API serves)
+    this.http.get<any>('data/metrics.json').subscribe({
+      next: (data) => { if (data.stage2) this.stage2.set(data.stage2); },
+      error: () => this.stage2.set(null)
+    });
+
     this.http.get<any>(`${this.apiUrl}/api/overview`).subscribe({
       next: (res) => {
         this.overviewData.set(res);
@@ -190,6 +222,7 @@ export class App implements OnInit {
         if (data.comparison) this.tabnetData.set(data.comparison);
         if (data.ablation) this.ablationData.set(data.ablation);
         if (data.overview) this.overviewData.set(data.overview);
+        if (data.stage2) this.stage2.set(data.stage2);
         this.dataLoaded.set(true);
       },
       error: (err) => {
@@ -198,7 +231,7 @@ export class App implements OnInit {
     });
   }
 
-  setTab(tab: 'overview' | 'benchmarks' | 'gate1' | 'simulator') {
+  setTab(tab: TabId) {
     this.activeTab.set(tab);
   }
 
@@ -244,6 +277,16 @@ export class App implements OnInit {
   }
 
   applyPreset(preset: string) {
+    this.setPresetForm(preset);
+    if (this.apiOnline()) {
+      this.runPrediction();
+    } else {
+      this.predictionResult.set(null);
+      this.predictionError.set('Backend API is offline or not configured. Start the Flask backend (python backend/app.py) or deploy the API to enable live inference.');
+    }
+  }
+
+  setPresetForm(preset: string) {
     if (preset === 'high-risk') {
       this.simForm = {
         hotel: 'City Hotel',
@@ -308,13 +351,6 @@ export class App implements OnInit {
         arrival_date_month: 'October'
       };
     }
-
-    if (this.apiOnline()) {
-      this.runPrediction();
-    } else {
-      this.predictionResult.set(null);
-      this.predictionError.set('Backend API is offline or not configured. Start the Flask backend (python backend/app.py) or deploy the API to enable live inference.');
-    }
   }
 
   runPrediction() {
@@ -348,5 +384,131 @@ export class App implements OnInit {
         this.predictionError.set(`Prediction Error: ${msg}`);
       }
     });
+  }
+
+  // ===================== Stage 2 helpers =====================
+  s2Benchmarks(): any[] {
+    const rows = this.stage2()?.benchmarks ?? [];
+    return rows.filter((r: any) => r.hotel.includes(this.s2Hotel()));
+  }
+
+  s2Ablation(): any[] {
+    return (this.stage2()?.ablation ?? []).filter((r: any) => r.hotel.includes(this.s2Hotel()));
+  }
+
+  s2Landmarks(): any[] {
+    return (this.stage2()?.landmarks ?? []).filter((r: any) => r.hotel.includes(this.s2Hotel()));
+  }
+
+  s2Seeds(): any | null {
+    return (this.stage2()?.seed_stability ?? []).find((r: any) => r.hotel.includes(this.s2Hotel())) ?? null;
+  }
+
+  s2Ci(): any | null {
+    const cis = this.stage2()?.bootstrap_ci_p3 ?? {};
+    const key = Object.keys(cis).find(k => k.includes(this.s2Hotel()));
+    return key ? cis[key] : null;
+  }
+
+  s2Best(protocolPrefix: string): any | null {
+    return this.s2Benchmarks().find((r: any) => r.protocol.startsWith(protocolPrefix) && r.model.includes('DC-CRH')) ?? null;
+  }
+
+  s2Cohorts(): any[] {
+    return this.stage2()?.cohorts?.[this.s2CohortMode()] ?? [];
+  }
+
+  s2Competing(): any | null {
+    return (this.stage2()?.cohorts?.competing_risks ?? []).find((r: any) => r.hotel.includes(this.s2Hotel())) ?? null;
+  }
+
+  s2Timing(): any[] {
+    return this.stage2()?.cohorts?.cancel_timing_before_arrival ?? [];
+  }
+
+  /** Map data coordinates to SVG viewBox coordinates. */
+  sx(x: number, xMax: number): number {
+    const c = this.chart;
+    return c.padL + (Math.max(0, Math.min(x, xMax)) / Math.max(xMax, 1)) * (c.w - c.padL - c.padR);
+  }
+
+  sy(y: number): number {
+    const c = this.chart;
+    return c.padT + (1 - Math.max(0, Math.min(1, y))) * (c.h - c.padT - c.padB);
+  }
+
+  /** Step-free polyline path from {x, y} points. */
+  linePath(points: { x: number; y: number }[], xMax: number): string {
+    return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${this.sx(p.x, xMax).toFixed(1)},${this.sy(p.y).toFixed(1)}`).join(' ');
+  }
+
+  cohortPath(curve: any): string {
+    return this.linePath(curve.points.map((p: any) => ({ x: p.day, y: p.survival })), 365);
+  }
+
+  competingPath(key: 'cancel_cif' | 'noshow_cif' | 'survival'): string {
+    const c = this.s2Competing();
+    return c ? this.linePath(c.points.map((p: any) => ({ x: p.day, y: p[key] })), 365) : '';
+  }
+
+  resultXMax(): number {
+    return Math.max(this.s2Result()?.lead_time ?? 1, 1);
+  }
+
+  resultPath(key: keyof CurvePoint): string {
+    const r = this.s2Result();
+    if (!r?.curve) return '';
+    return this.linePath(r.curve.map((p: CurvePoint) => ({ x: p.day_from_booking, y: p[key] as number })), this.resultXMax());
+  }
+
+  yTicks(): number[] {
+    return [0, 0.25, 0.5, 0.75, 1];
+  }
+
+  xTicks(xMax: number): number[] {
+    const step = xMax <= 30 ? 5 : xMax <= 120 ? 30 : xMax <= 400 ? 90 : 180;
+    const ticks: number[] = [];
+    for (let t = 0; t <= xMax; t += step) ticks.push(t);
+    return ticks;
+  }
+
+  applyStage2Preset(preset: string) {
+    this.setPresetForm(preset);
+    this.s2DaysElapsed = 0;
+    this.runStage2Prediction();
+  }
+
+  runStage2Prediction() {
+    if (!this.apiUrl || !this.apiOnline()) {
+      this.s2Result.set(null);
+      this.s2Error.set('Flask API is offline or unconfigured. Time-to-cancellation predictions need the backend: ' +
+        'start it with `python backend/app.py`. The research results on this page work without it.');
+      return;
+    }
+    const lead = Number(this.simForm.lead_time);
+    if (this.s2DaysElapsed > lead) this.s2DaysElapsed = lead;
+    const payload = { ...this.simForm, ...this.s2Otb, days_elapsed: Number(this.s2DaysElapsed) };
+    this.s2Loading.set(true);
+    this.s2Error.set(null);
+    this.http.post<any>(`${this.apiUrl}/api/stage2/predict`, payload).subscribe({
+      next: (res) => {
+        this.s2Loading.set(false);
+        if (res.success) {
+          this.s2Result.set(res);
+        } else {
+          this.s2Result.set(null);
+          this.s2Error.set(res.error || 'Stage 2 prediction failed.');
+        }
+      },
+      error: (err) => {
+        this.s2Loading.set(false);
+        this.s2Result.set(null);
+        this.s2Error.set(`Stage 2 Error: ${err.error?.error || err.message || 'request failed'}`);
+      }
+    });
+  }
+
+  tierClass(tier: string | undefined): string {
+    return tier === 'HIGH' ? 'pill-rose' : tier === 'MEDIUM' ? 'pill-amber' : 'pill-emerald';
   }
 }

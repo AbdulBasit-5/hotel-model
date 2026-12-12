@@ -59,3 +59,34 @@ jobs:
       - name: Build Angular production bundle
         working-directory: frontend
         run: npm run build
+
+  docker:
+    name: Docker (build and smoke-test both containers)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start the stack
+        run: docker compose up -d --wait
+
+      - name: Smoke test through the frontend proxy
+        run: |
+          curl --fail --silent http://localhost:4200/ | grep -q "<app-root"
+          curl --fail --silent http://localhost:4200/app-config.js | grep -q "apiUrl"
+          curl --fail --silent http://localhost:4200/api/health | grep -q '"stage_2_loaded": *true'
+          curl --fail --silent -X POST -H "Content-Type: application/json" -d '{}' \
+            http://localhost:4200/api/predict | grep -q '"success": *true'
+          curl --fail --silent -X POST -H "Content-Type: application/json" -d '{}' \
+            http://localhost:4200/api/stage2/predict | grep -q '"success": *true'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down

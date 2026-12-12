@@ -209,6 +209,14 @@ data_export = {
     'comparison': comparison
 }
 
+# Keep the Stage 2 section written by backend/train_survival.py
+import os
+if os.path.isfile('backend/data/metrics.json'):
+    with open('backend/data/metrics.json', 'r', encoding='utf-8') as f:
+        previous = json.load(f)
+    if 'stage2' in previous:
+        data_export['stage2'] = previous['stage2']
+
 with open('backend/data/metrics.json', 'w', encoding='utf-8') as f:
     json.dump(data_export, f, indent=2)
 

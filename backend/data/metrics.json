@@ -744,5 +744,1620 @@
       "best_p1_model": "RandomForest",
       "best_p1_auc_roc": 0.9573
     }
-  ]
+  ],
+  "stage2": {
+    "summary": {
+      "model_name": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+      "model_short_name": "DC-CRH",
+      "evaluation_protocol": "P3 time-based, dedup (unified model, both hotels, 87,396 unique bookings)",
+      "competing_events": {
+        "0": "Check-Out (censored at arrival)",
+        "1": "Canceled",
+        "2": "No-Show"
+      },
+      "novelties": [
+        "Competing risks: cancellation and no-show modelled as separate outcomes (paper: single event).",
+        "Dual-clock hazard: intervals cut on days-since-booking AND days-before-arrival, isolating the arrival day.",
+        "On-the-books demand context: rooms already held for the same night and recent hotel-wide cancellation pressure, computed leakage-safe.",
+        "Dynamic landmark prediction: remaining risk for a booking that is still active N days before arrival.",
+        "Recency recalibration: cloglog correction of the cumulative hazard learned on the newest training bookings.",
+        "Honest evaluation: deduplicated, out-of-time split, Ctd + IPCW IBS against a Kaplan-Meier baseline (IPA), calibration and bootstrap CIs."
+      ],
+      "metrics": {
+        "c_index_td": 0.7801,
+        "ibs": 0.1796,
+        "brier_30d": 0.1683,
+        "arrival_auc": 0.8567,
+        "cancel_auc": 0.8568,
+        "noshow_auc": 0.6555,
+        "auc_7d": 0.7871,
+        "auc_30d": 0.8038,
+        "auc_90d": 0.8209,
+        "arrival_ece": 0.0424,
+        "arrival_brier": 0.1491,
+        "fit_seconds": 102.4,
+        "ibs_km": 0.2225,
+        "ipa": 0.1928
+      },
+      "calibration_recency_params": {
+        "a": -0.0857,
+        "b": 0.735
+      },
+      "otb_defaults": {
+        "Resort Hotel": {
+          "otb_same_night": 16.0,
+          "recent_cancel_rate_30d": 0.2115,
+          "recent_bookings_30d": 1201.0
+        },
+        "City Hotel": {
+          "otb_same_night": 27.0,
+          "recent_cancel_rate_30d": 0.2951,
+          "recent_bookings_30d": 2231.0
+        }
+      },
+      "dataset_summary": {
+        "unique_bookings": 87396,
+        "canceled_count": 23011,
+        "noshow_count": 1014,
+        "checkout_count": 63371,
+        "median_days_from_booking_to_cancel": 13,
+        "median_days_before_arrival_when_canceled": 38,
+        "same_day_cancellations": 3164,
+        "arrival_day_cancellations": 762,
+        "clipped_below_zero": 0,
+        "clipped_above_lead_time": 0
+      },
+      "quick_run": false
+    },
+    "paper_comparison": {
+      "reference": "Duong & Phan (2026), Information Technology & Tourism 28:54",
+      "stage1_model": "TabNet",
+      "stage1_auc_roc": {
+        "H1 (Resort)": 0.862,
+        "H2 (City)": 0.846
+      },
+      "stage2_model": "DeepHit (single event, static prediction at booking time)",
+      "stage2_c_index": 0.812,
+      "note": "The paper reports one C-index for DeepHit; its split is not confirmed. Our closest comparable setting is P1 (random split, raw data). P3 is the honest out-of-time setting."
+    },
+    "benchmarks": [
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P1 random, raw",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.1643,
+        "brier_30d": 0.1578,
+        "arrival_auc": 0.6834,
+        "cancel_auc": 0.6923,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.0507,
+        "arrival_brier": 0.1868,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.1643,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P1 random, raw",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.9039,
+        "ibs": 0.0954,
+        "brier_30d": 0.1004,
+        "arrival_auc": 0.9578,
+        "cancel_auc": 0.9599,
+        "noshow_auc": 0.7404,
+        "auc_7d": 0.896,
+        "auc_30d": 0.9205,
+        "auc_90d": 0.9441,
+        "arrival_ece": 0.094,
+        "arrival_brier": 0.088,
+        "fit_seconds": 54.6,
+        "ibs_km": 0.1643,
+        "ipa": 0.4194
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P2 random, dedup",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.1592,
+        "brier_30d": 0.1497,
+        "arrival_auc": 0.6621,
+        "cancel_auc": 0.6703,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.0547,
+        "arrival_brier": 0.1719,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.1592,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P2 random, dedup",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.8792,
+        "ibs": 0.0991,
+        "brier_30d": 0.1016,
+        "arrival_auc": 0.9384,
+        "cancel_auc": 0.9419,
+        "noshow_auc": 0.7997,
+        "auc_7d": 0.8731,
+        "auc_30d": 0.8896,
+        "auc_90d": 0.9205,
+        "arrival_ece": 0.0489,
+        "arrival_brier": 0.0865,
+        "fit_seconds": 45.2,
+        "ibs_km": 0.1592,
+        "ipa": 0.3775
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P3 time-based, dedup",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.2203,
+        "brier_30d": 0.2059,
+        "arrival_auc": 0.6232,
+        "cancel_auc": 0.628,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.073,
+        "arrival_brier": 0.2179,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.2203,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P3 time-based, dedup",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.819,
+        "ibs": 0.1609,
+        "brier_30d": 0.154,
+        "arrival_auc": 0.9045,
+        "cancel_auc": 0.9038,
+        "noshow_auc": 0.5978,
+        "auc_7d": 0.828,
+        "auc_30d": 0.8426,
+        "auc_90d": 0.8585,
+        "arrival_ece": 0.0413,
+        "arrival_brier": 0.1209,
+        "fit_seconds": 46.0,
+        "ibs_km": 0.2203,
+        "ipa": 0.2696
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P1 random, raw",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.1944,
+        "brier_30d": 0.1843,
+        "arrival_auc": 0.6851,
+        "cancel_auc": 0.6935,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.0638,
+        "arrival_brier": 0.2214,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.1944,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P1 random, raw",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.9195,
+        "ibs": 0.0834,
+        "brier_30d": 0.0832,
+        "arrival_auc": 0.9516,
+        "cancel_auc": 0.9531,
+        "noshow_auc": 0.8794,
+        "auc_7d": 0.9296,
+        "auc_30d": 0.9422,
+        "auc_90d": 0.9551,
+        "arrival_ece": 0.0372,
+        "arrival_brier": 0.0894,
+        "fit_seconds": 97.4,
+        "ibs_km": 0.1944,
+        "ipa": 0.571
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P2 random, dedup",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.181,
+        "brier_30d": 0.1734,
+        "arrival_auc": 0.642,
+        "cancel_auc": 0.6546,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.0537,
+        "arrival_brier": 0.2013,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.181,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P2 random, dedup",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.8439,
+        "ibs": 0.1204,
+        "brier_30d": 0.1174,
+        "arrival_auc": 0.8947,
+        "cancel_auc": 0.8964,
+        "noshow_auc": 0.8555,
+        "auc_7d": 0.8495,
+        "auc_30d": 0.8703,
+        "auc_90d": 0.8784,
+        "arrival_ece": 0.0552,
+        "arrival_brier": 0.1225,
+        "fit_seconds": 65.2,
+        "ibs_km": 0.181,
+        "ipa": 0.3348
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P3 time-based, dedup",
+        "model": "Kaplan-Meier (no-skill baseline)",
+        "c_index_td": 0.5,
+        "ibs": 0.2216,
+        "brier_30d": 0.2,
+        "arrival_auc": 0.6123,
+        "cancel_auc": 0.6179,
+        "noshow_auc": null,
+        "auc_7d": 0.5,
+        "auc_30d": 0.5,
+        "auc_90d": 0.5,
+        "arrival_ece": 0.0811,
+        "arrival_brier": 0.2275,
+        "fit_seconds": 0.0,
+        "ibs_km": 0.2216,
+        "ipa": 0.0
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P3 time-based, dedup",
+        "model": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+        "c_index_td": 0.7487,
+        "ibs": 0.1864,
+        "brier_30d": 0.1725,
+        "arrival_auc": 0.8246,
+        "cancel_auc": 0.8259,
+        "noshow_auc": 0.6505,
+        "auc_7d": 0.7563,
+        "auc_30d": 0.7745,
+        "auc_90d": 0.7957,
+        "arrival_ece": 0.0331,
+        "arrival_brier": 0.1621,
+        "fit_seconds": 63.5,
+        "ibs_km": 0.2216,
+        "ipa": 0.1588
+      }
+    ],
+    "ablation": [
+      {
+        "hotel": "H1 (Resort)",
+        "variant": "A. Elapsed clock only (conventional discrete-time)",
+        "c_index_td": 0.8128,
+        "ibs": 0.1875,
+        "brier_30d": 0.1794,
+        "arrival_auc": 0.8778,
+        "cancel_auc": 0.8762,
+        "noshow_auc": 0.674,
+        "auc_7d": 0.8263,
+        "auc_30d": 0.8428,
+        "auc_90d": 0.8593,
+        "arrival_ece": 0.1346,
+        "arrival_brier": 0.1706,
+        "fit_seconds": 13.0,
+        "ibs_km": 0.2203,
+        "ipa": 0.1489
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "variant": "B. + Dual clock (countdown-to-arrival intervals)",
+        "c_index_td": 0.8156,
+        "ibs": 0.1866,
+        "brier_30d": 0.1785,
+        "arrival_auc": 0.8826,
+        "cancel_auc": 0.8811,
+        "noshow_auc": 0.6769,
+        "auc_7d": 0.8306,
+        "auc_30d": 0.8447,
+        "auc_90d": 0.8607,
+        "arrival_ece": 0.1364,
+        "arrival_brier": 0.1686,
+        "fit_seconds": 20.5,
+        "ibs_km": 0.2203,
+        "ipa": 0.153
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "variant": "C. + On-the-books demand features",
+        "c_index_td": 0.8191,
+        "ibs": 0.1746,
+        "brier_30d": 0.1686,
+        "arrival_auc": 0.9045,
+        "cancel_auc": 0.9039,
+        "noshow_auc": 0.6548,
+        "auc_7d": 0.828,
+        "auc_30d": 0.8426,
+        "auc_90d": 0.8585,
+        "arrival_ece": 0.0801,
+        "arrival_brier": 0.1329,
+        "fit_seconds": 23.3,
+        "ibs_km": 0.2203,
+        "ipa": 0.2074
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "variant": "D. + Recency recalibration = DC-CRH (full)",
+        "c_index_td": 0.819,
+        "ibs": 0.1609,
+        "brier_30d": 0.154,
+        "arrival_auc": 0.9045,
+        "cancel_auc": 0.9038,
+        "noshow_auc": 0.5978,
+        "auc_7d": 0.828,
+        "auc_30d": 0.8426,
+        "auc_90d": 0.8585,
+        "arrival_ece": 0.0413,
+        "arrival_brier": 0.1209,
+        "fit_seconds": 46.0,
+        "ibs_km": 0.2203,
+        "ipa": 0.2696
+      },
+      {
+        "hotel": "H2 (City)",
+        "variant": "A. Elapsed clock only (conventional discrete-time)",
+        "c_index_td": 0.745,
+        "ibs": 0.196,
+        "brier_30d": 0.1791,
+        "arrival_auc": 0.8209,
+        "cancel_auc": 0.8213,
+        "noshow_auc": 0.708,
+        "auc_7d": 0.7563,
+        "auc_30d": 0.7773,
+        "auc_90d": 0.7889,
+        "arrival_ece": 0.084,
+        "arrival_brier": 0.1724,
+        "fit_seconds": 19.3,
+        "ibs_km": 0.2216,
+        "ipa": 0.1155
+      },
+      {
+        "hotel": "H2 (City)",
+        "variant": "B. + Dual clock (countdown-to-arrival intervals)",
+        "c_index_td": 0.7442,
+        "ibs": 0.1982,
+        "brier_30d": 0.1812,
+        "arrival_auc": 0.8214,
+        "cancel_auc": 0.8223,
+        "noshow_auc": 0.7088,
+        "auc_7d": 0.757,
+        "auc_30d": 0.7728,
+        "auc_90d": 0.7834,
+        "arrival_ece": 0.0837,
+        "arrival_brier": 0.173,
+        "fit_seconds": 30.4,
+        "ibs_km": 0.2216,
+        "ipa": 0.1056
+      },
+      {
+        "hotel": "H2 (City)",
+        "variant": "C. + On-the-books demand features",
+        "c_index_td": 0.7491,
+        "ibs": 0.196,
+        "brier_30d": 0.18,
+        "arrival_auc": 0.8246,
+        "cancel_auc": 0.826,
+        "noshow_auc": 0.6508,
+        "auc_7d": 0.7563,
+        "auc_30d": 0.7745,
+        "auc_90d": 0.7957,
+        "arrival_ece": 0.0814,
+        "arrival_brier": 0.1705,
+        "fit_seconds": 31.5,
+        "ibs_km": 0.2216,
+        "ipa": 0.1155
+      },
+      {
+        "hotel": "H2 (City)",
+        "variant": "D. + Recency recalibration = DC-CRH (full)",
+        "c_index_td": 0.7487,
+        "ibs": 0.1864,
+        "brier_30d": 0.1725,
+        "arrival_auc": 0.8246,
+        "cancel_auc": 0.8259,
+        "noshow_auc": 0.6505,
+        "auc_7d": 0.7563,
+        "auc_30d": 0.7745,
+        "auc_90d": 0.7957,
+        "arrival_ece": 0.0331,
+        "arrival_brier": 0.1621,
+        "fit_seconds": 63.5,
+        "ibs_km": 0.2216,
+        "ipa": 0.1588
+      }
+    ],
+    "seed_stability": [
+      {
+        "hotel": "H1 (Resort)",
+        "protocol": "P2 random, dedup",
+        "n_seeds": 3,
+        "c_index_td": {
+          "mean": 0.8809,
+          "std": 0.0015
+        },
+        "ibs": {
+          "mean": 0.0987,
+          "std": 0.0005
+        },
+        "arrival_auc": {
+          "mean": 0.9419,
+          "std": 0.0031
+        },
+        "auc_30d": {
+          "mean": 0.8924,
+          "std": 0.0034
+        }
+      },
+      {
+        "hotel": "H2 (City)",
+        "protocol": "P2 random, dedup",
+        "n_seeds": 3,
+        "c_index_td": {
+          "mean": 0.8433,
+          "std": 0.0013
+        },
+        "ibs": {
+          "mean": 0.1216,
+          "std": 0.0012
+        },
+        "arrival_auc": {
+          "mean": 0.8927,
+          "std": 0.0038
+        },
+        "auc_30d": {
+          "mean": 0.8643,
+          "std": 0.0052
+        }
+      }
+    ],
+    "bootstrap_ci_p3": {
+      "H1 (Resort)": {
+        "c_index_td": [
+          0.8089,
+          0.8263
+        ],
+        "ibs": [
+          0.155,
+          0.1671
+        ],
+        "arrival_auc": [
+          0.897,
+          0.9101
+        ]
+      },
+      "H2 (City)": {
+        "c_index_td": [
+          0.7413,
+          0.7559
+        ],
+        "ibs": [
+          0.1822,
+          0.1913
+        ],
+        "arrival_auc": [
+          0.8178,
+          0.8315
+        ]
+      }
+    },
+    "landmarks": [
+      {
+        "hotel": "H1 (Resort)",
+        "days_before_arrival": 60,
+        "n_active": 3000,
+        "event_rate": 0.1407,
+        "static_at_booking_auc": 0.8884,
+        "elapsed_only_auc": 0.8801,
+        "elapsed_only_brier": 0.0972,
+        "dc_crh_auc": 0.8966,
+        "dc_crh_brier": 0.0852
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "days_before_arrival": 30,
+        "n_active": 3299,
+        "event_rate": 0.1034,
+        "static_at_booking_auc": 0.8738,
+        "elapsed_only_auc": 0.8842,
+        "elapsed_only_brier": 0.0758,
+        "dc_crh_auc": 0.8921,
+        "dc_crh_brier": 0.0709
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "days_before_arrival": 14,
+        "n_active": 3622,
+        "event_rate": 0.0737,
+        "static_at_booking_auc": 0.8464,
+        "elapsed_only_auc": 0.8791,
+        "elapsed_only_brier": 0.0587,
+        "dc_crh_auc": 0.8862,
+        "dc_crh_brier": 0.0558
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "days_before_arrival": 7,
+        "n_active": 3768,
+        "event_rate": 0.0393,
+        "static_at_booking_auc": 0.815,
+        "elapsed_only_auc": 0.8778,
+        "elapsed_only_brier": 0.0344,
+        "dc_crh_auc": 0.886,
+        "dc_crh_brier": 0.0336
+      },
+      {
+        "hotel": "H1 (Resort)",
+        "days_before_arrival": 3,
+        "n_active": 4046,
+        "event_rate": 0.0282,
+        "static_at_booking_auc": 0.8105,
+        "elapsed_only_auc": 0.8641,
+        "elapsed_only_brier": 0.026,
+        "dc_crh_auc": 0.8612,
+        "dc_crh_brier": 0.0261
+      },
+      {
+        "hotel": "H2 (City)",
+        "days_before_arrival": 60,
+        "n_active": 4853,
+        "event_rate": 0.157,
+        "static_at_booking_auc": 0.798,
+        "elapsed_only_auc": 0.8003,
+        "elapsed_only_brier": 0.118,
+        "dc_crh_auc": 0.8008,
+        "dc_crh_brier": 0.1105
+      },
+      {
+        "hotel": "H2 (City)",
+        "days_before_arrival": 30,
+        "n_active": 5521,
+        "event_rate": 0.1141,
+        "static_at_booking_auc": 0.783,
+        "elapsed_only_auc": 0.7998,
+        "elapsed_only_brier": 0.0917,
+        "dc_crh_auc": 0.8005,
+        "dc_crh_brier": 0.0871
+      },
+      {
+        "hotel": "H2 (City)",
+        "days_before_arrival": 14,
+        "n_active": 6103,
+        "event_rate": 0.0775,
+        "static_at_booking_auc": 0.7558,
+        "elapsed_only_auc": 0.7973,
+        "elapsed_only_brier": 0.0677,
+        "dc_crh_auc": 0.7912,
+        "dc_crh_brier": 0.0657
+      },
+      {
+        "hotel": "H2 (City)",
+        "days_before_arrival": 7,
+        "n_active": 6362,
+        "event_rate": 0.0439,
+        "static_at_booking_auc": 0.7053,
+        "elapsed_only_auc": 0.7785,
+        "elapsed_only_brier": 0.042,
+        "dc_crh_auc": 0.783,
+        "dc_crh_brier": 0.04
+      },
+      {
+        "hotel": "H2 (City)",
+        "days_before_arrival": 3,
+        "n_active": 6614,
+        "event_rate": 0.0278,
+        "static_at_booking_auc": 0.6712,
+        "elapsed_only_auc": 0.7531,
+        "elapsed_only_brier": 0.0273,
+        "dc_crh_auc": 0.7635,
+        "dc_crh_brier": 0.0259
+      }
+    ],
+    "calibration_p3": {
+      "H1 (Resort)": {
+        "ece": 0.0413,
+        "brier": 0.1209,
+        "bins": [
+          {
+            "bin": 1,
+            "predicted": 0.003,
+            "observed": 0.0,
+            "n": 680
+          },
+          {
+            "bin": 2,
+            "predicted": 0.0102,
+            "observed": 0.0015,
+            "n": 679
+          },
+          {
+            "bin": 3,
+            "predicted": 0.0258,
+            "observed": 0.0074,
+            "n": 679
+          },
+          {
+            "bin": 4,
+            "predicted": 0.0581,
+            "observed": 0.0368,
+            "n": 680
+          },
+          {
+            "bin": 5,
+            "predicted": 0.1424,
+            "observed": 0.1811,
+            "n": 679
+          },
+          {
+            "bin": 6,
+            "predicted": 0.2726,
+            "observed": 0.3564,
+            "n": 679
+          },
+          {
+            "bin": 7,
+            "predicted": 0.4128,
+            "observed": 0.5059,
+            "n": 680
+          },
+          {
+            "bin": 8,
+            "predicted": 0.5484,
+            "observed": 0.6406,
+            "n": 679
+          },
+          {
+            "bin": 9,
+            "predicted": 0.7131,
+            "observed": 0.6922,
+            "n": 679
+          },
+          {
+            "bin": 10,
+            "predicted": 0.8851,
+            "observed": 0.9176,
+            "n": 680
+          }
+        ]
+      },
+      "H2 (City)": {
+        "ece": 0.0331,
+        "brier": 0.1621,
+        "bins": [
+          {
+            "bin": 1,
+            "predicted": 0.0159,
+            "observed": 0.0112,
+            "n": 1069
+          },
+          {
+            "bin": 2,
+            "predicted": 0.0497,
+            "observed": 0.0281,
+            "n": 1068
+          },
+          {
+            "bin": 3,
+            "predicted": 0.1118,
+            "observed": 0.1001,
+            "n": 1069
+          },
+          {
+            "bin": 4,
+            "predicted": 0.1861,
+            "observed": 0.2013,
+            "n": 1068
+          },
+          {
+            "bin": 5,
+            "predicted": 0.2526,
+            "observed": 0.2638,
+            "n": 1069
+          },
+          {
+            "bin": 6,
+            "predicted": 0.3264,
+            "observed": 0.3723,
+            "n": 1069
+          },
+          {
+            "bin": 7,
+            "predicted": 0.4267,
+            "observed": 0.4981,
+            "n": 1068
+          },
+          {
+            "bin": 8,
+            "predicted": 0.5755,
+            "observed": 0.5618,
+            "n": 1068
+          },
+          {
+            "bin": 9,
+            "predicted": 0.7037,
+            "observed": 0.6333,
+            "n": 1069
+          },
+          {
+            "bin": 10,
+            "predicted": 0.8539,
+            "observed": 0.7886,
+            "n": 1069
+          }
+        ]
+      }
+    },
+    "deployed_calibration": {
+      "ece": 0.0424,
+      "brier": 0.1491,
+      "bins": [
+        {
+          "bin": 1,
+          "predicted": 0.0039,
+          "observed": 0.0017,
+          "n": 1748
+        },
+        {
+          "bin": 2,
+          "predicted": 0.0202,
+          "observed": 0.0097,
+          "n": 1748
+        },
+        {
+          "bin": 3,
+          "predicted": 0.0577,
+          "observed": 0.0481,
+          "n": 1748
+        },
+        {
+          "bin": 4,
+          "predicted": 0.1414,
+          "observed": 0.143,
+          "n": 1748
+        },
+        {
+          "bin": 5,
+          "predicted": 0.2255,
+          "observed": 0.2775,
+          "n": 1748
+        },
+        {
+          "bin": 6,
+          "predicted": 0.3034,
+          "observed": 0.3839,
+          "n": 1748
+        },
+        {
+          "bin": 7,
+          "predicted": 0.3904,
+          "observed": 0.4971,
+          "n": 1748
+        },
+        {
+          "bin": 8,
+          "predicted": 0.5356,
+          "observed": 0.6041,
+          "n": 1748
+        },
+        {
+          "bin": 9,
+          "predicted": 0.7123,
+          "observed": 0.6636,
+          "n": 1748
+        },
+        {
+          "bin": 10,
+          "predicted": 0.8738,
+          "observed": 0.8301,
+          "n": 1748
+        }
+      ]
+    },
+    "legacy_baselines": [],
+    "cohorts": {
+      "by_hotel": [
+        {
+          "cohort": "H1 (Resort)",
+          "n_bookings": 33968,
+          "event_rate": 0.2348,
+          "median_survival_days": 320,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9491
+            },
+            {
+              "day": 3,
+              "survival": 0.9246
+            },
+            {
+              "day": 7,
+              "survival": 0.8927
+            },
+            {
+              "day": 14,
+              "survival": 0.8614
+            },
+            {
+              "day": 30,
+              "survival": 0.8159
+            },
+            {
+              "day": 60,
+              "survival": 0.7643
+            },
+            {
+              "day": 90,
+              "survival": 0.7222
+            },
+            {
+              "day": 120,
+              "survival": 0.6891
+            },
+            {
+              "day": 180,
+              "survival": 0.6241
+            },
+            {
+              "day": 270,
+              "survival": 0.5416
+            },
+            {
+              "day": 365,
+              "survival": 0.4631
+            }
+          ]
+        },
+        {
+          "cohort": "H2 (City)",
+          "n_bookings": 53428,
+          "event_rate": 0.3004,
+          "median_survival_days": 204,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9331
+            },
+            {
+              "day": 3,
+              "survival": 0.9039
+            },
+            {
+              "day": 7,
+              "survival": 0.8658
+            },
+            {
+              "day": 14,
+              "survival": 0.8272
+            },
+            {
+              "day": 30,
+              "survival": 0.7746
+            },
+            {
+              "day": 60,
+              "survival": 0.7072
+            },
+            {
+              "day": 90,
+              "survival": 0.6567
+            },
+            {
+              "day": 120,
+              "survival": 0.6052
+            },
+            {
+              "day": 180,
+              "survival": 0.5251
+            },
+            {
+              "day": 270,
+              "survival": 0.4128
+            },
+            {
+              "day": 365,
+              "survival": 0.3251
+            }
+          ]
+        }
+      ],
+      "by_deposit": [
+        {
+          "cohort": "No Deposit",
+          "n_bookings": 86251,
+          "event_rate": 0.2668,
+          "median_survival_days": 261,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9401
+            },
+            {
+              "day": 3,
+              "survival": 0.9123
+            },
+            {
+              "day": 7,
+              "survival": 0.8763
+            },
+            {
+              "day": 14,
+              "survival": 0.8405
+            },
+            {
+              "day": 30,
+              "survival": 0.7918
+            },
+            {
+              "day": 60,
+              "survival": 0.7322
+            },
+            {
+              "day": 90,
+              "survival": 0.6866
+            },
+            {
+              "day": 120,
+              "survival": 0.6465
+            },
+            {
+              "day": 180,
+              "survival": 0.5749
+            },
+            {
+              "day": 270,
+              "survival": 0.4871
+            },
+            {
+              "day": 365,
+              "survival": 0.4114
+            }
+          ]
+        },
+        {
+          "cohort": "Non Refund",
+          "n_bookings": 1038,
+          "event_rate": 0.947,
+          "median_survival_days": 69,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.8709
+            },
+            {
+              "day": 3,
+              "survival": 0.8612
+            },
+            {
+              "day": 7,
+              "survival": 0.8407
+            },
+            {
+              "day": 14,
+              "survival": 0.7995
+            },
+            {
+              "day": 30,
+              "survival": 0.6717
+            },
+            {
+              "day": 60,
+              "survival": 0.5171
+            },
+            {
+              "day": 90,
+              "survival": 0.4149
+            },
+            {
+              "day": 120,
+              "survival": 0.2571
+            },
+            {
+              "day": 180,
+              "survival": 0.1822
+            },
+            {
+              "day": 270,
+              "survival": 0.0664
+            },
+            {
+              "day": 365,
+              "survival": 0.0332
+            }
+          ]
+        },
+        {
+          "cohort": "Refundable",
+          "n_bookings": 107,
+          "event_rate": 0.243,
+          "median_survival_days": 313,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9626
+            },
+            {
+              "day": 3,
+              "survival": 0.9626
+            },
+            {
+              "day": 7,
+              "survival": 0.9529
+            },
+            {
+              "day": 14,
+              "survival": 0.9195
+            },
+            {
+              "day": 30,
+              "survival": 0.9082
+            },
+            {
+              "day": 60,
+              "survival": 0.8619
+            },
+            {
+              "day": 90,
+              "survival": 0.8379
+            },
+            {
+              "day": 120,
+              "survival": 0.8379
+            },
+            {
+              "day": 180,
+              "survival": 0.7069
+            },
+            {
+              "day": 270,
+              "survival": 0.6237
+            },
+            {
+              "day": 365,
+              "survival": 0.499
+            }
+          ]
+        }
+      ],
+      "by_segment": [
+        {
+          "cohort": "Online TA",
+          "n_bookings": 51618,
+          "event_rate": 0.3535,
+          "median_survival_days": 154,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9228
+            },
+            {
+              "day": 3,
+              "survival": 0.8865
+            },
+            {
+              "day": 7,
+              "survival": 0.8395
+            },
+            {
+              "day": 14,
+              "survival": 0.7921
+            },
+            {
+              "day": 30,
+              "survival": 0.7304
+            },
+            {
+              "day": 60,
+              "survival": 0.6549
+            },
+            {
+              "day": 90,
+              "survival": 0.5994
+            },
+            {
+              "day": 120,
+              "survival": 0.552
+            },
+            {
+              "day": 180,
+              "survival": 0.4595
+            },
+            {
+              "day": 270,
+              "survival": 0.3436
+            },
+            {
+              "day": 365,
+              "survival": 0.1764
+            }
+          ]
+        },
+        {
+          "cohort": "Offline TA/TO",
+          "n_bookings": 13889,
+          "event_rate": 0.1485,
+          "median_survival_days": 366,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9707
+            },
+            {
+              "day": 3,
+              "survival": 0.9633
+            },
+            {
+              "day": 7,
+              "survival": 0.9507
+            },
+            {
+              "day": 14,
+              "survival": 0.9412
+            },
+            {
+              "day": 30,
+              "survival": 0.9224
+            },
+            {
+              "day": 60,
+              "survival": 0.8942
+            },
+            {
+              "day": 90,
+              "survival": 0.8693
+            },
+            {
+              "day": 120,
+              "survival": 0.8371
+            },
+            {
+              "day": 180,
+              "survival": 0.7906
+            },
+            {
+              "day": 270,
+              "survival": 0.7206
+            },
+            {
+              "day": 365,
+              "survival": 0.6217
+            }
+          ]
+        },
+        {
+          "cohort": "Direct",
+          "n_bookings": 11804,
+          "event_rate": 0.1472,
+          "median_survival_days": 341,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9581
+            },
+            {
+              "day": 3,
+              "survival": 0.939
+            },
+            {
+              "day": 7,
+              "survival": 0.9126
+            },
+            {
+              "day": 14,
+              "survival": 0.8888
+            },
+            {
+              "day": 30,
+              "survival": 0.8483
+            },
+            {
+              "day": 60,
+              "survival": 0.8022
+            },
+            {
+              "day": 90,
+              "survival": 0.7692
+            },
+            {
+              "day": 120,
+              "survival": 0.7333
+            },
+            {
+              "day": 180,
+              "survival": 0.6706
+            },
+            {
+              "day": 270,
+              "survival": 0.6013
+            },
+            {
+              "day": 365,
+              "survival": 0.3769
+            }
+          ]
+        },
+        {
+          "cohort": "Corporate",
+          "n_bookings": 4212,
+          "event_rate": 0.1211,
+          "median_survival_days": 185,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9653
+            },
+            {
+              "day": 3,
+              "survival": 0.9318
+            },
+            {
+              "day": 7,
+              "survival": 0.9008
+            },
+            {
+              "day": 14,
+              "survival": 0.8659
+            },
+            {
+              "day": 30,
+              "survival": 0.7969
+            },
+            {
+              "day": 60,
+              "survival": 0.7021
+            },
+            {
+              "day": 90,
+              "survival": 0.6298
+            },
+            {
+              "day": 120,
+              "survival": 0.6167
+            },
+            {
+              "day": 180,
+              "survival": 0.5679
+            },
+            {
+              "day": 270,
+              "survival": 0.2103
+            },
+            {
+              "day": 365,
+              "survival": 0.2103
+            }
+          ]
+        },
+        {
+          "cohort": "Groups",
+          "n_bookings": 4942,
+          "event_rate": 0.2701,
+          "median_survival_days": 366,
+          "points": [
+            {
+              "day": 0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "survival": 0.9629
+            },
+            {
+              "day": 3,
+              "survival": 0.9582
+            },
+            {
+              "day": 7,
+              "survival": 0.9497
+            },
+            {
+              "day": 14,
+              "survival": 0.9337
+            },
+            {
+              "day": 30,
+              "survival": 0.8975
+            },
+            {
+              "day": 60,
+              "survival": 0.8522
+            },
+            {
+              "day": 90,
+              "survival": 0.798
+            },
+            {
+              "day": 120,
+              "survival": 0.7362
+            },
+            {
+              "day": 180,
+              "survival": 0.6905
+            },
+            {
+              "day": 270,
+              "survival": 0.5821
+            },
+            {
+              "day": 365,
+              "survival": 0.5182
+            }
+          ]
+        }
+      ],
+      "competing_risks": [
+        {
+          "hotel": "H1 (Resort)",
+          "canceled_count": 7710,
+          "noshow_count": 266,
+          "checkout_count": 25992,
+          "points": [
+            {
+              "day": 0,
+              "cancel_cif": 0.0,
+              "noshow_cif": 0.0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "cancel_cif": 0.0496,
+              "noshow_cif": 0.0013,
+              "survival": 0.9491
+            },
+            {
+              "day": 3,
+              "cancel_cif": 0.0732,
+              "noshow_cif": 0.0022,
+              "survival": 0.9246
+            },
+            {
+              "day": 7,
+              "cancel_cif": 0.1045,
+              "noshow_cif": 0.0028,
+              "survival": 0.8927
+            },
+            {
+              "day": 14,
+              "cancel_cif": 0.1344,
+              "noshow_cif": 0.0042,
+              "survival": 0.8614
+            },
+            {
+              "day": 30,
+              "cancel_cif": 0.1783,
+              "noshow_cif": 0.0057,
+              "survival": 0.8159
+            },
+            {
+              "day": 60,
+              "cancel_cif": 0.2281,
+              "noshow_cif": 0.0076,
+              "survival": 0.7643
+            },
+            {
+              "day": 90,
+              "cancel_cif": 0.2691,
+              "noshow_cif": 0.0087,
+              "survival": 0.7222
+            },
+            {
+              "day": 120,
+              "cancel_cif": 0.3014,
+              "noshow_cif": 0.0095,
+              "survival": 0.6891
+            },
+            {
+              "day": 180,
+              "cancel_cif": 0.364,
+              "noshow_cif": 0.0119,
+              "survival": 0.6241
+            },
+            {
+              "day": 270,
+              "cancel_cif": 0.4418,
+              "noshow_cif": 0.0166,
+              "survival": 0.5416
+            },
+            {
+              "day": 365,
+              "cancel_cif": 0.5118,
+              "noshow_cif": 0.0251,
+              "survival": 0.4631
+            }
+          ]
+        },
+        {
+          "hotel": "H2 (City)",
+          "canceled_count": 15301,
+          "noshow_count": 748,
+          "checkout_count": 37379,
+          "points": [
+            {
+              "day": 0,
+              "cancel_cif": 0.0,
+              "noshow_cif": 0.0,
+              "survival": 1.0
+            },
+            {
+              "day": 1,
+              "cancel_cif": 0.0648,
+              "noshow_cif": 0.0021,
+              "survival": 0.9331
+            },
+            {
+              "day": 3,
+              "cancel_cif": 0.0931,
+              "noshow_cif": 0.003,
+              "survival": 0.9039
+            },
+            {
+              "day": 7,
+              "cancel_cif": 0.1299,
+              "noshow_cif": 0.0044,
+              "survival": 0.8658
+            },
+            {
+              "day": 14,
+              "cancel_cif": 0.1669,
+              "noshow_cif": 0.0059,
+              "survival": 0.8272
+            },
+            {
+              "day": 30,
+              "cancel_cif": 0.2163,
+              "noshow_cif": 0.009,
+              "survival": 0.7746
+            },
+            {
+              "day": 60,
+              "cancel_cif": 0.2799,
+              "noshow_cif": 0.0129,
+              "survival": 0.7072
+            },
+            {
+              "day": 90,
+              "cancel_cif": 0.3276,
+              "noshow_cif": 0.0156,
+              "survival": 0.6567
+            },
+            {
+              "day": 120,
+              "cancel_cif": 0.3745,
+              "noshow_cif": 0.0204,
+              "survival": 0.6052
+            },
+            {
+              "day": 180,
+              "cancel_cif": 0.4506,
+              "noshow_cif": 0.0243,
+              "survival": 0.5251
+            },
+            {
+              "day": 270,
+              "cancel_cif": 0.5562,
+              "noshow_cif": 0.031,
+              "survival": 0.4128
+            },
+            {
+              "day": 365,
+              "cancel_cif": 0.6403,
+              "noshow_cif": 0.0346,
+              "survival": 0.3251
+            }
+          ]
+        }
+      ],
+      "cancel_timing_before_arrival": [
+        {
+          "label": "Arrival day",
+          "share": 0.0331
+        },
+        {
+          "label": "1 day",
+          "share": 0.0194
+        },
+        {
+          "label": "2-3 days",
+          "share": 0.0379
+        },
+        {
+          "label": "4-7 days",
+          "share": 0.0724
+        },
+        {
+          "label": "8-14 days",
+          "share": 0.1106
+        },
+        {
+          "label": "15-30 days",
+          "share": 0.1684
+        },
+        {
+          "label": "31-60 days",
+          "share": 0.1824
+        },
+        {
+          "label": "61-90 days",
+          "share": 0.1057
+        },
+        {
+          "label": "91+ days",
+          "share": 0.2703
+        }
+      ]
+    },
+    "metric_notes": {
+      "c_index_td": "Antolini time-dependent concordance (higher is better; 0.5 = random).",
+      "ibs": "IPCW Integrated Brier Score over days 1-90 (lower is better), divided by all test rows.",
+      "ipa": "1 - IBS/IBS_KM: share of the no-skill error removed (higher is better).",
+      "arrival_auc": "AUC for cancel-or-no-show before arrival (fully observed outcome).",
+      "arrival_ece": "Expected calibration error of P(cancel or no-show before arrival), 10 quantile bins.",
+      "landmarks": "AUC of remaining risk for bookings still active N days before arrival."
+    }
+  }
 }
