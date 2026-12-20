@@ -1,0 +1,70 @@
+name: Backend CI (PHP API)
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint-and-test:
+    name: PHP Syntax, Artifacts & API Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Verify PHP version
+        run: php -v
+
+      - name: Syntax-check all PHP files
+        run: |
+          set -e
+          find backend -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Validate JSON model and metrics artifacts
+        run: |
+          php -r '
+            $files = [
+              "backend/data/metrics.json",
+              "backend/data/stage1_model.json",
+              "backend/data/stage2_model.json",
+              "backend/model_metadata.json",
+              "backend/survival_metadata.json",
+            ];
+            foreach ($files as $f) {
+              if (!is_file($f)) { fwrite(STDERR, "Missing: $f\n"); exit(1); }
+              $d = json_decode(file_get_contents($f), true);
+              if (json_last_error() !== JSON_ERROR_NONE) {
+                fwrite(STDERR, "Invalid JSON in $f: " . json_last_error_msg() . "\n");
+                exit(1);
+              }
+              echo "OK: $f (" . number_format(filesize($f)) . " bytes)\n";
+            }
+          '
+
+      - name: Run PHP API contract & parity tests
+        run: php backend/tests/test_php_api.php
+
+      - name: Publish backend summary
+        if: always()
+        run: |
+          echo "### Backend CI (PHP 8.4)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: **${{ job.status }}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Checks: \`php -l\`, JSON artifact integrity, \`backend/tests/test_php_api.php\`" >> "$GITHUB_STEP_SUMMARY"

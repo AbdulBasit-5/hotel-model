@@ -19,6 +19,11 @@ frontend/.angular/
 # Dataset (can be re-downloaded via script if needed)
 hotel_bookings.csv
 
+# Environment files
+.env
+.env.*
+!.env.example
+
 # IDE & OS
 .vscode/
 .idea/

@@ -1,0 +1,62 @@
+name: Frontend CI (Angular 22)
+
+on:
+  push:
+    branches: [ main, 'feature/**' ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  angular-test-and-build:
+    name: Angular Type-Check, Tests & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Type-check app and test TypeScript configs
+        run: |
+          npx tsc --noEmit -p tsconfig.app.json
+          npx tsc --noEmit -p tsconfig.spec.json
+
+      - name: Run Angular unit tests
+        run: npx ng test --watch=false
+
+      - name: Build Angular production bundle
+        run: npm run build
+
+      - name: Verify production bundle output
+        run: |
+          test -f dist/frontend/browser/index.html
+          test -f dist/frontend/browser/data/metrics.json
+          echo "Production bundle verified."
+
+      - name: Publish frontend summary
+        if: always()
+        run: |
+          echo "### Frontend CI (Angular 22)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Result: **${{ job.status }}**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Checks: \`tsc --noEmit\`, \`ng test --watch=false\`, \`npm run build\`" >> "$GITHUB_STEP_SUMMARY"
