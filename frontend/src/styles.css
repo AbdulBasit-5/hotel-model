@@ -101,3 +101,86 @@ input, select, textarea {
   font-family: var(--font-body);
   outline: none;
 }
+
+/* ===== Stage 2: Time-to-Cancellation ===== */
+.s2-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 8px;
+}
+
+.s2-grid {
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 1;
+}
+
+.s2-axis {
+  fill: var(--text-faint);
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.s2-band {
+  fill: rgba(244, 63, 94, 0.1);
+}
+
+.s2-marker {
+  stroke: var(--accent-emerald);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.s2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.s2-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.s2-legend .s2-legend-band {
+  height: 10px;
+  background: rgba(244, 63, 94, 0.25);
+}
+
+.s2-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.s2-stat-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.s2-stat-grid .stat-name {
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.s2-stat-grid .stat-num {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-main);
+}

@@ -3,12 +3,15 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 10% 10%, #0d1527 0%, #060911 100%);
+  background:
+    radial-gradient(ellipse 65% 45% at 12% 0%, rgba(59, 130, 246, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 88% 8%, rgba(6, 182, 212, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, #0b1120 0%, #060911 100%);
 }
 
 /* Header Styles */
 .app-header {
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(11, 17, 32, 0.88);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
@@ -20,10 +23,19 @@
 .header-container {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 18px 24px 14px;
+  padding: 16px 24px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .brand-group {
@@ -259,7 +271,7 @@
 /* Two-column layout */
 .two-col-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
   gap: 24px;
 }
 
@@ -270,13 +282,32 @@
   border-radius: var(--radius-md);
   padding: 24px;
   box-shadow: var(--shadow-sm);
+  transition: border-color 0.25s ease;
+}
+
+.panel-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
 .panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
+}
+
+.panel-sub,
+.metric-note,
+.results-count {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
 }
 
 .panel-title {
@@ -957,9 +988,15 @@
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
 }
 
-.predict-btn:hover {
+.predict-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, #1d4ed8, #2563eb);
   box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+  transform: translateY(-1px);
+}
+
+.predict-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 /* HUD Output Card */
@@ -970,7 +1007,7 @@
   padding: 24px;
   box-shadow: var(--shadow-md);
   position: sticky;
-  top: 90px;
+  top: 136px;
 }
 
 .result-header {
@@ -1308,5 +1345,212 @@
   color: var(--text-faint);
   font-weight: 400;
   margin-top: 2px;
+}
+
+/* Tabular numerals for aligned metrics */
+.kpi-value,
+.metric-num,
+.bar-val-badge,
+.prob-pct,
+.stat-num,
+.metric-old,
+.metric-new {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architecture Flow Strip (Overview) */
+.arch-strip {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.arch-node {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 16px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.arch-node-php {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(59, 130, 246, 0.08));
+}
+
+.arch-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.arch-name {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.arch-detail {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.arch-arrow {
+  font-size: 20px;
+  color: #60a5fa;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .arch-strip {
+    grid-template-columns: 1fr;
+  }
+  .arch-arrow {
+    display: none;
+  }
+}
+
+/* Rank Chip in Benchmark Bars */
+.rank-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-dim);
+  margin-right: 6px;
+}
+
+.rank-chip.rank-top {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.metric-sub-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 12px 0;
+}
+
+/* Timing bar chart column sizing */
+.timing-bar-row {
+  grid-template-columns: 140px 1fr 72px;
+}
+
+@media (max-width: 680px) {
+  .chart-bar-row,
+  .timing-bar-row {
+    grid-template-columns: 1fr 68px;
+  }
+  .chart-bar-row .bar-track,
+  .timing-bar-row .bar-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
+/* Radial SVG Gauge (Stage 1 Simulator) */
+.gauge-ring-wrap {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gauge-svg {
+  width: 156px;
+  height: 156px;
+  transform: rotate(-90deg);
+}
+
+.gauge-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 10;
+}
+
+.gauge-progress {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.65s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s ease;
+}
+
+.gauge-ring-wrap.prob-high .gauge-progress {
+  stroke: #f43f5e;
+  filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.55));
+}
+
+.gauge-ring-wrap.prob-med .gauge-progress {
+  stroke: #f59e0b;
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+}
+
+.gauge-ring-wrap.prob-low .gauge-progress {
+  stroke: #10b981;
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.5));
+}
+
+.gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Stage 1 -> Stage 2 handoff button */
+.stage2-handoff-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  color: #c4b5fd;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stage2-handoff-btn:hover {
+  background: rgba(139, 92, 246, 0.24);
+  color: #ffffff;
+}
+
+/* Better sticky fallback on narrow screens */
+@media (max-width: 1024px) {
+  .sim-result-card {
+    position: static;
+  }
+}
+
+/* Form grid mobile responsiveness */
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .col-span-2 {
+    grid-column: span 1;
+  }
 }
 

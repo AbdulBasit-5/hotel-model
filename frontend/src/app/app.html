@@ -5,9 +5,9 @@
       <div class="brand-group">
         <div class="brand-badge-icon" aria-hidden="true">🏨</div>
         <div>
-          <h1 class="brand-title"> 232001-Hotel Cancellation Intelligence</h1>
+          <h1 class="brand-title">232001-Hotel Cancellation Intelligence</h1>
           <p class="brand-subtitle">
-            Reproducibility Platform · Leakage Remediation · Honest Protocol Benchmarks
+            Angular 22 · Pure PHP API · Leakage Remediation · Honest Benchmarks
           </p>
         </div>
       </div>
@@ -15,13 +15,13 @@
       <div class="header-actions">
         <!-- Stage Notice Badge -->
         <div class="stage-badge" title="Current scope">
-          <span class="stage-tag active">Stage 1: Binary Classification</span>
-          <span class="stage-tag future">Stage 2: Time-to-Cancellation (Future Work)</span>
+          <span class="stage-tag active">Stage 1: HGB</span>
+          <span class="stage-tag active">Stage 2: DC-CRH</span>
         </div>
 
         <!-- API Connection Pill -->
         <button class="status-pill" [class.online]="apiOnline()" [class.offline]="!apiOnline()"
-          (click)="checkFlaskHealth()" title="Click to refresh connection">
+          (click)="checkApiHealth()" title="Click to refresh PHP API connection">
           <span class="status-dot"></span>
           <span class="status-label">{{ apiStatusText() }}</span>
         </button>
@@ -33,18 +33,22 @@
       <div class="nav-tabs">
         <button class="nav-tab-btn" [class.active]="activeTab() === 'overview'" (click)="setTab('overview')"
           id="tab-overview">
-          <span class="tab-icon">📊</span> Executive Overview & Leakage
+          <span class="tab-icon">📊</span> Overview & Leakage
         </button>
         <button class="nav-tab-btn" [class.active]="activeTab() === 'benchmarks'" (click)="setTab('benchmarks')"
           id="tab-benchmarks">
-          <span class="tab-icon">⚡</span> Model Benchmarks (5 Models × 3 Protocols)
+          <span class="tab-icon">⚡</span> Model Benchmarks (6 Models)
         </button>
         <button class="nav-tab-btn" [class.active]="activeTab() === 'gate1'" (click)="setTab('gate1')" id="tab-gate1">
-          <span class="tab-icon">🎯</span> Gate 1 Check & TabNet Paper
+          <span class="tab-icon">🎯</span> Gate 1 & TabNet Paper
         </button>
         <button class="nav-tab-btn" [class.active]="activeTab() === 'simulator'" (click)="setTab('simulator')"
           id="tab-simulator">
-          <span class="tab-icon">🔮</span> Live Prediction Simulator
+          <span class="tab-icon">🔮</span> Stage 1 Simulator
+        </button>
+        <button class="nav-tab-btn" [class.active]="activeTab() === 'stage2'" (click)="setTab('stage2')"
+          id="tab-stage2">
+          <span class="tab-icon">⏳</span> Stage 2: Time-to-Cancellation
         </button>
       </div>
     </nav>
@@ -68,9 +72,9 @@
       <div class="research-scope-banner">
         <span class="scope-icon">ℹ️</span>
         <div>
-          <strong>Project Scope & Research Integrity Notice:</strong> This platform addresses <strong>Stage 1 (Binary
-            Cancellation Prediction: `is_canceled`)</strong>. Predicting the exact duration or time-to-cancellation
-          requires separate survival analysis modeling and is designated as <strong>Stage 2 (Future Work)</strong>.
+          <strong>Project Scope & Research Integrity Notice:</strong> <strong>Stage 1</strong> predicts
+          <em>whether</em> a booking cancels (<code>is_canceled</code>). <strong>Stage 2</strong> predicts <em>when</em> it
+          cancels or no-shows with the DC-CRH survival model; see the <strong>Stage 2: Time-to-Cancellation</strong> tab.
         </div>
       </div>
 
@@ -190,6 +194,27 @@
         </div>
       </div>
 
+      <!-- Architecture Flow Strip -->
+      <div class="arch-strip">
+        <div class="arch-node">
+          <span class="arch-eyebrow">Frontend</span>
+          <strong class="arch-name">Angular 22 Dashboard</strong>
+          <span class="arch-detail">5 interactive views · Static fallback bundled</span>
+        </div>
+        <span class="arch-arrow" aria-hidden="true">→</span>
+        <div class="arch-node arch-node-php">
+          <span class="arch-eyebrow">Backend API</span>
+          <strong class="arch-name">Pure PHP Engine</strong>
+          <span class="arch-detail">16 REST endpoints · Zero Python at runtime</span>
+        </div>
+        <span class="arch-arrow" aria-hidden="true">→</span>
+        <div class="arch-node">
+          <span class="arch-eyebrow">Inference Models</span>
+          <strong class="arch-name">Stage 1 HGB + Stage 2 DC-CRH</strong>
+          <span class="arch-detail">Exported scikit-learn trees (JSON)</span>
+        </div>
+      </div>
+
       <!-- Protocol Definition Cards -->
       <div class="panel-card mt-6">
         <div class="panel-header">
@@ -284,24 +309,30 @@
       <div class="panel-card mb-6">
         <div class="panel-header">
           <h3 class="panel-title">📈 Visual Ranking: {{ getMetricLabel(selectedMetric()) }}</h3>
-          <span class="metric-note">Ranked from highest to lowest</span>
+          <span class="metric-note">{{ isLowerBetter(selectedMetric()) ? 'Ranked lowest to highest (lower is better)' : 'Ranked highest to lowest (higher is better)' }}</span>
         </div>
 
-        <div class="bar-chart-container">
-          <div *ngFor="let row of getFilteredBenchmarks().slice(0, 8)" class="chart-bar-row">
+        <div class="bar-chart-container" *ngIf="getFilteredBenchmarks().length > 0; else noBenchmarks">
+          <div *ngFor="let row of getFilteredBenchmarks().slice(0, 8); let i = index" class="chart-bar-row">
             <div class="bar-info">
-              <span class="bar-model-name">{{ row.model }}</span>
+              <span class="bar-model-name"><span class="rank-chip" [class.rank-top]="i === 0">#{{ i + 1 }}</span> {{ row.model }}</span>
               <span class="bar-meta">{{ row.hotel }} · {{ row.protocol }}</span>
             </div>
             <div class="bar-track">
               <div class="bar-fill" [style.width.%]="getMetricValue(row) * 100"
-                [class.best-bar]="getMetricValue(row) >= 0.95"></div>
+                [class.best-bar]="i === 0"></div>
             </div>
             <div class="bar-val-badge">
               {{ getMetricValue(row).toFixed(4) }}
             </div>
           </div>
         </div>
+        <ng-template #noBenchmarks>
+          <div class="sim-empty-state">
+            <p class="empty-title">No matching benchmark rows</p>
+            <p class="empty-sub">Adjust the hotel or protocol filter above to display evaluated models.</p>
+          </div>
+        </ng-template>
       </div>
 
       <!-- Comprehensive Data Table -->
@@ -318,21 +349,20 @@
                 <th>Hotel</th>
                 <th>Protocol</th>
                 <th>Model</th>
-                <th>AUC-ROC</th>
-                <th>AUC-PR</th>
-                <th>F1 Score</th>
-                <th>Accuracy</th>
-                <th>Precision</th>
-                <th>Recall</th>
-                <th>Brier Loss</th>
+                <th>AUC-ROC ↑</th>
+                <th>AUC-PR ↑</th>
+                <th>F1 Score ↑</th>
+                <th>Accuracy ↑</th>
+                <th>Precision ↑</th>
+                <th>Recall ↑</th>
+                <th>Brier Loss ↓</th>
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let b of getFilteredBenchmarks()" [class.highlight-row]="b.auc_roc >= 0.95">
+              <tr *ngFor="let b of getFilteredBenchmarks(); let i = index" [class.highlight-row]="i === 0">
                 <td><span class="hotel-pill" [class.h1]="b.hotel.includes('H1')" [class.h2]="b.hotel.includes('H2')">{{
                     b.hotel }}</span></td>
-                <td><span class="proto-pill" [class.p1]="b.protocol.includes('P1')"
-                    [class.p2]="b.protocol.includes('P2')" [class.p3]="b.protocol.includes('P3')">{{ b.protocol
+                <td><span class="proto-pill" [ngClass]="protocolClass(b.protocol)">{{ b.protocol
                     }}</span></td>
                 <td><strong class="model-strong">{{ b.model }}</strong></td>
                 <td class="metric-num highlight-bold">{{ b.auc_roc.toFixed(4) }} <small *ngIf="b.auc_roc_std > 0"
@@ -379,7 +409,19 @@
               <span class="metric-new">{{ item.our_tabnet_auc_roc.toFixed(4) }}</span>
             </div>
             <div class="metric-delta positive">
-              ▲ Exceeds Published by +{{ item.diff_auc_roc.toFixed(4) }} (+{{ (item.diff_auc_roc * 100).toFixed(2) }}%)
+              ▲ AUC-ROC +{{ item.diff_auc_roc.toFixed(4) }} (+{{ (item.diff_auc_roc * 100).toFixed(2) }}%) vs published
+            </div>
+            <div class="metric-sub-divider"></div>
+            <div class="metric-compare-row">
+              <span class="metric-lbl">Published Paper AUC-PR (TabNet):</span>
+              <span class="metric-old">{{ item.published_auc_pr.toFixed(3) }}</span>
+            </div>
+            <div class="metric-compare-row highlight">
+              <span class="metric-lbl">Our Reproduced TabNet AUC-PR:</span>
+              <span class="metric-new">{{ item.our_tabnet_auc_pr.toFixed(4) }}</span>
+            </div>
+            <div class="metric-delta positive">
+              ▲ AUC-PR +{{ item.diff_auc_pr.toFixed(4) }} (+{{ (item.diff_auc_pr * 100).toFixed(2) }}%) vs published
             </div>
           </div>
 
@@ -422,7 +464,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let abl of ablationData()" [class.highlight-row]="abl.features.includes('All')">
+              <tr *ngFor="let abl of ablationData()" [class.highlight-row]="abl.features.toLowerCase().includes('all')">
                 <td><span class="hotel-pill" [class.h1]="abl.hotel.includes('H1')"
                     [class.h2]="abl.hotel.includes('H2')">{{ abl.hotel }}</span></td>
                 <td><strong>{{ abl.features }}</strong></td>
@@ -460,21 +502,21 @@
     <!-- ========================================== -->
     <section *ngIf="activeTab() === 'simulator'" class="tab-pane animate-fade-in" aria-labelledby="tab-simulator">
       <div class="section-header">
-        <div class="badge-tag">Interactive Simulation</div>
+        <div class="badge-tag">Interactive Simulation · Stage 1</div>
         <h2 class="section-heading">Real-Time Cancellation Simulator</h2>
-        <p class="section-desc">Test reservation parameters to trigger real-time ML inference powered by our Flask
-          backend model pipeline.</p>
+        <p class="section-desc">Test reservation parameters to run live binary cancellation inference served directly
+          by our pure PHP API backend (<code>POST /api/predict</code>).</p>
       </div>
 
       <!-- Deployed Model Scope Disclaimer -->
       <div class="deployed-model-disclaimer">
         <span class="disc-icon">⚠️</span>
         <div>
-          <strong>Deployed Classifier Note:</strong> Live predictions are generated by a
-          <code>HistGradientBoostingClassifier</code> pipeline evaluated on an 80/20 random stratified split of the raw
-          dataset (validation AUC: <strong>94.84%</strong>, accuracy: <strong>87.57%</strong>). For genuine real-world
-          generalization without duplicate leakage, refer to <strong>Protocol 3 benchmarks</strong> in the Model
-          Benchmarks tab.
+          <strong>Deployed Classifier Note:</strong> Live predictions run the exported
+          <code>HistGradientBoostingClassifier</code> trees directly in PHP (no Python runtime required), originally
+          trained on an 80/20 random stratified split of raw data (AUC: <strong>94.84%</strong>, accuracy:
+          <strong>87.57%</strong>). For honest real-world generalization without duplicate leakage, see
+          <strong>Protocol 3</strong> in Model Benchmarks.
         </div>
       </div>
 
@@ -613,7 +655,7 @@
           <div class="sim-actions">
             <button class="predict-btn" [disabled]="isPredicting()" (click)="runPrediction()">
               <span *ngIf="!isPredicting()">🚀 Predict Cancellation Risk</span>
-              <span *ngIf="isPredicting()">⚡ Querying Flask Backend...</span>
+              <span *ngIf="isPredicting()">⚡ Querying PHP Backend...</span>
             </button>
           </div>
         </div>
@@ -621,7 +663,7 @@
         <!-- Prediction Outcome Display HUD -->
         <div class="sim-result-card">
           <div class="result-header">
-            <span class="hud-label">ML MODEL PREDICTION HUD</span>
+            <span class="hud-label">STAGE 1 · PHP API HUD</span>
             <span *ngIf="predictionResult()" class="badge-pill"
               [class.pill-rose]="predictionResult().risk_level === 'HIGH'"
               [class.pill-amber]="predictionResult().risk_level === 'MEDIUM'"
@@ -634,22 +676,31 @@
           <div *ngIf="predictionError()" class="sim-error-box">
             <div class="error-icon">⚠️</div>
             <div class="error-content">
-              <h4 class="error-heading">Flask Service Unavailable</h4>
+              <h4 class="error-heading">PHP Backend Unavailable</h4>
               <p class="error-text">{{ predictionError() }}</p>
-              <p class="error-sub">For local testing: run <code>python backend/app.py</code> in your terminal and
-                reload.</p>
+              <p class="error-sub">For local testing: run <code>php -S 127.0.0.1:5000 backend/index.php</code> in your
+                terminal and click the status pill to reconnect.</p>
             </div>
           </div>
 
           <!-- Active Prediction Display -->
           <div *ngIf="predictionResult() && !predictionError()">
-            <!-- Gauge Display -->
+            <!-- Radial SVG Gauge Display -->
             <div class="gauge-section">
-              <div class="prob-circle" [class.prob-high]="predictionResult().probability_percentage >= 65"
+              <div class="gauge-ring-wrap" [class.prob-high]="predictionResult().probability_percentage >= 65"
                 [class.prob-med]="predictionResult().probability_percentage >= 35 && predictionResult().probability_percentage < 65"
                 [class.prob-low]="predictionResult().probability_percentage < 35">
-                <span class="prob-pct">{{ predictionResult().probability_percentage }}%</span>
-                <span class="prob-sub">Cancellation Probability</span>
+                <svg viewBox="0 0 156 156" class="gauge-svg" role="img"
+                  [attr.aria-label]="'Cancellation probability ' + predictionResult().probability_percentage + ' percent'">
+                  <circle cx="78" cy="78" r="66" class="gauge-track"></circle>
+                  <circle cx="78" cy="78" r="66" class="gauge-progress"
+                    [attr.stroke-dasharray]="414.69"
+                    [attr.stroke-dashoffset]="gaugeDashOffset(predictionResult().probability_percentage)"></circle>
+                </svg>
+                <div class="gauge-center">
+                  <span class="prob-pct">{{ predictionResult().probability_percentage }}%</span>
+                  <span class="prob-sub">Cancel Risk</span>
+                </div>
               </div>
 
               <div class="prediction-outcome-text">
@@ -683,26 +734,386 @@
               <div class="rec-title">📋 Recommended Hotel Action:</div>
               <p class="rec-body">{{ predictionResult().recommendation }}</p>
             </div>
+
+            <button type="button" class="stage2-handoff-btn" (click)="sendToStage2()">
+              ⏳ Analyze When It Might Cancel (Stage 2) →
+            </button>
           </div>
 
           <!-- Empty State (Before first prediction when online) -->
           <div *ngIf="!predictionResult() && !predictionError()" class="sim-empty-state">
             <div class="empty-icon">🔮</div>
             <p class="empty-title">Ready for Live Inference</p>
-            <p class="empty-sub">Adjust parameters and click <strong>Predict Cancellation Risk</strong> to run the
-              trained model pipeline through the Flask API.</p>
+            <p class="empty-sub">Adjust parameters and click <strong>Predict Cancellation Risk</strong> to evaluate the
+              booking through the pure PHP API.</p>
           </div>
         </div>
       </div>
     </section>
+    <!-- ========================================== -->
+    <!-- TAB 5: STAGE 2 - TIME TO CANCELLATION      -->
+    <!-- ========================================== -->
+    <section *ngIf="activeTab() === 'stage2'" class="tab-pane animate-fade-in" aria-labelledby="tab-stage2">
+      <div class="section-header">
+        <div class="badge-tag">Stage 2 · Survival Analysis</div>
+        <h2 class="section-heading">Time-to-Cancellation: DC-CRH Model</h2>
+        <p class="section-desc">Dual-Clock Competing-Risk Hazard boosting predicts <strong>when</strong> a booking is likely to
+          cancel or no-show, not only <strong>whether</strong>. Evaluated on deduplicated data with an out-of-time split.</p>
+      </div>
+
+      <div *ngIf="!stage2()" class="research-scope-banner">
+        <span class="scope-icon">ℹ️</span>
+        <div>Stage 2 results not found in <code>data/metrics.json</code>. Run <code>python -m backend.train_survival</code>.</div>
+      </div>
+
+      <ng-container *ngIf="stage2() as s2">
+        <!-- Hotel toggle -->
+        <div class="filters-card mb-6">
+          <div class="filter-group">
+            <span class="filter-label">Hotel</span>
+            <div class="button-toggle-group">
+              <button class="toggle-btn" [class.active]="s2Hotel() === 'H1'" (click)="s2Hotel.set('H1')">H1 Resort</button>
+              <button class="toggle-btn" [class.active]="s2Hotel() === 'H2'" (click)="s2Hotel.set('H2')">H2 City</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI row -->
+        <div class="kpi-grid">
+          <div class="kpi-card card-blue">
+            <div class="kpi-header"><span class="kpi-label">C-INDEX (Ctd) · P3 HONEST</span><span class="kpi-icon">🎯</span></div>
+            <div class="kpi-value">{{ s2Best('P3')?.c_index_td | number:'1.3-3' }}</div>
+            <div class="kpi-footer" *ngIf="s2Ci() as ci">95% CI {{ ci.c_index_td[0] | number:'1.3-3' }}–{{ ci.c_index_td[1] | number:'1.3-3' }}</div>
+          </div>
+          <div class="kpi-card card-emerald">
+            <div class="kpi-header"><span class="kpi-label">C-INDEX · P1 (PAPER-LIKE)</span><span class="kpi-icon">📄</span></div>
+            <div class="kpi-value">{{ s2Best('P1')?.c_index_td | number:'1.3-3' }}</div>
+            <div class="kpi-footer">Paper DeepHit: {{ s2.paper_comparison?.stage2_c_index }}</div>
+          </div>
+          <div class="kpi-card card-amber">
+            <div class="kpi-header"><span class="kpi-label">IBS · P3 (VS KAPLAN-MEIER)</span><span class="kpi-icon">📉</span></div>
+            <div class="kpi-value">{{ s2Best('P3')?.ibs | number:'1.3-3' }}</div>
+            <div class="kpi-footer">KM baseline {{ s2Best('P3')?.ibs_km | number:'1.3-3' }} · IPA {{ (s2Best('P3')?.ipa ?? 0) * 100 | number:'1.0-1' }}%</div>
+          </div>
+          <div class="kpi-card card-rose">
+            <div class="kpi-header"><span class="kpi-label">CANCEL / NO-SHOW AUC · P3</span><span class="kpi-icon">⚖️</span></div>
+            <div class="kpi-value">{{ s2Best('P3')?.cancel_auc | number:'1.3-3' }}</div>
+            <div class="kpi-footer">No-show AUC {{ s2Best('P3')?.noshow_auc | number:'1.3-3' }} · ECE {{ s2Best('P3')?.arrival_ece | number:'1.3-3' }}</div>
+          </div>
+        </div>
+
+        <!-- Novelties -->
+        <div class="panel-card mb-6 mt-6">
+          <div class="panel-header">
+            <h3 class="panel-title">🧬 What DC-CRH adds beyond the paper (TabNet + DeepHit)</h3>
+            <span class="panel-sub">{{ s2.paper_comparison?.reference }}</span>
+          </div>
+          <ol class="conclusion-list">
+            <li *ngFor="let n of s2.summary?.novelties">{{ n }}</li>
+          </ol>
+          <p class="panel-desc mt-6">{{ s2.paper_comparison?.note }}</p>
+        </div>
+
+        <!-- Benchmarks -->
+        <div class="panel-card mb-6">
+          <div class="panel-header">
+            <h3 class="panel-title">📊 Benchmark across protocols</h3>
+            <span class="panel-sub">Kaplan-Meier = no-skill reference</span>
+          </div>
+          <div class="table-responsive">
+            <table class="benchmark-table">
+              <thead>
+                <tr><th>Protocol</th><th>Model</th><th>C-index (Ctd) ↑</th><th>IBS ↓</th><th>IPA ↑</th>
+                  <th>Arrival AUC ↑</th><th>AUC 7d / 30d / 90d</th><th>No-show AUC</th><th>ECE ↓</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of s2Benchmarks()" [class.highlight-row]="r.model.includes('DC-CRH')">
+                  <td><span class="proto-pill" [ngClass]="protocolClass(r.protocol)">{{ r.protocol }}</span></td>
+                  <td [class.model-strong]="r.model.includes('DC-CRH')">{{ r.model }}</td>
+                  <td>{{ r.c_index_td | number:'1.4-4' }}</td>
+                  <td>{{ r.ibs | number:'1.4-4' }}</td>
+                  <td>{{ r.ipa | number:'1.3-3' }}</td>
+                  <td>{{ r.arrival_auc | number:'1.4-4' }}</td>
+                  <td>{{ r.auc_7d | number:'1.3-3' }} / {{ r.auc_30d | number:'1.3-3' }} / {{ r.auc_90d | number:'1.3-3' }}</td>
+                  <td>{{ r.noshow_auc != null ? (r.noshow_auc | number:'1.3-3') : '—' }}</td>
+                  <td>{{ r.arrival_ece | number:'1.3-3' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="panel-desc mt-6" *ngIf="s2Seeds() as sd">
+            P2 stability over {{ sd.n_seeds }} random splits: C-index {{ sd.c_index_td.mean | number:'1.4-4' }} ± {{ sd.c_index_td.std | number:'1.4-4' }},
+            IBS {{ sd.ibs.mean | number:'1.4-4' }} ± {{ sd.ibs.std | number:'1.4-4' }}.
+          </p>
+        </div>
+
+        <!-- Ablation + landmarks -->
+        <div class="two-col-grid mb-6">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">🧪 Ablation (P3)</h3>
+              <span class="panel-sub">each row adds one component</span>
+            </div>
+            <div class="table-responsive">
+              <table class="benchmark-table">
+                <thead><tr><th>Variant</th><th>Ctd</th><th>IBS</th><th>Arr. AUC</th><th>ECE</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let a of s2Ablation(); let last = last" [class.highlight-row]="last">
+                    <td style="white-space: normal">{{ a.variant }}</td>
+                    <td>{{ a.c_index_td | number:'1.4-4' }}</td>
+                    <td>{{ a.ibs | number:'1.4-4' }}</td>
+                    <td>{{ a.arrival_auc | number:'1.4-4' }}</td>
+                    <td>{{ a.arrival_ece | number:'1.3-3' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">⏱️ Dynamic landmark prediction (P3)</h3>
+              <span class="panel-sub">bookings still active N days before arrival</span>
+            </div>
+            <div class="table-responsive">
+              <table class="benchmark-table">
+                <thead><tr><th>Days before</th><th>Active</th><th>Event rate</th><th>Static AUC</th><th>Elapsed-only</th><th>DC-CRH</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let l of s2Landmarks()">
+                    <td>{{ l.days_before_arrival }}</td>
+                    <td>{{ l.n_active | number }}</td>
+                    <td>{{ l.event_rate * 100 | number:'1.1-1' }}%</td>
+                    <td>{{ l.static_at_booking_auc | number:'1.3-3' }}</td>
+                    <td>{{ l.elapsed_only_auc | number:'1.3-3' }}</td>
+                    <td class="model-strong">{{ l.dc_crh_auc | number:'1.3-3' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cohort survival + competing risks charts -->
+        <div class="two-col-grid mb-6">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">📈 Booking survival by cohort</h3>
+              <div class="button-toggle-group">
+                <button class="toggle-btn" [class.active]="s2CohortMode() === 'by_hotel'" (click)="s2CohortMode.set('by_hotel')">Hotel</button>
+                <button class="toggle-btn" [class.active]="s2CohortMode() === 'by_deposit'" (click)="s2CohortMode.set('by_deposit')">Deposit</button>
+                <button class="toggle-btn" [class.active]="s2CohortMode() === 'by_segment'" (click)="s2CohortMode.set('by_segment')">Segment</button>
+              </div>
+            </div>
+            <svg [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" class="s2-chart" role="img" aria-label="Kaplan-Meier survival curves">
+              <g *ngFor="let t of yTicks()">
+                <line [attr.x1]="chart.padL" [attr.x2]="chart.w - chart.padR" [attr.y1]="sy(t)" [attr.y2]="sy(t)" class="s2-grid" />
+                <text [attr.x]="chart.padL - 6" [attr.y]="sy(t) + 4" class="s2-axis" text-anchor="end">{{ t * 100 }}%</text>
+              </g>
+              <text *ngFor="let t of xTicks(365)" [attr.x]="sx(t, 365)" [attr.y]="chart.h - 12" class="s2-axis" text-anchor="middle">{{ t }}d</text>
+              <path *ngFor="let c of s2Cohorts(); let i = index" [attr.d]="cohortPath(c)" fill="none"
+                [attr.stroke]="seriesColors[i % seriesColors.length]" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="s2-legend">
+              <span *ngFor="let c of s2Cohorts(); let i = index">
+                <i [style.background]="seriesColors[i % seriesColors.length]"></i>{{ c.cohort }} ({{ c.event_rate * 100 | number:'1.0-0' }}% attrition)
+              </span>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 class="panel-title">⚔️ Competing risks (Aalen-Johansen)</h3>
+              <span class="panel-sub">{{ s2Competing()?.hotel }}</span>
+            </div>
+            <svg [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" class="s2-chart" role="img" aria-label="Cumulative incidence of cancellation and no-show">
+              <g *ngFor="let t of yTicks()">
+                <line [attr.x1]="chart.padL" [attr.x2]="chart.w - chart.padR" [attr.y1]="sy(t)" [attr.y2]="sy(t)" class="s2-grid" />
+                <text [attr.x]="chart.padL - 6" [attr.y]="sy(t) + 4" class="s2-axis" text-anchor="end">{{ t * 100 }}%</text>
+              </g>
+              <text *ngFor="let t of xTicks(365)" [attr.x]="sx(t, 365)" [attr.y]="chart.h - 12" class="s2-axis" text-anchor="middle">{{ t }}d</text>
+              <path [attr.d]="competingPath('survival')" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path [attr.d]="competingPath('cancel_cif')" fill="none" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path [attr.d]="competingPath('noshow_cif')" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="s2-legend">
+              <span><i style="background:#3b82f6"></i>Still booked</span>
+              <span><i style="background:#f43f5e"></i>Cancelled ({{ s2Competing()?.canceled_count | number }})</span>
+              <span><i style="background:#f59e0b"></i>No-show ({{ s2Competing()?.noshow_count | number }})</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cancellation timing vs arrival -->
+        <div class="panel-card mb-6">
+          <div class="panel-header">
+            <h3 class="panel-title">🗓️ When do cancellations happen? (days before arrival)</h3>
+            <span class="panel-sub">bars scaled to largest bucket</span>
+          </div>
+          <div class="bar-chart-container">
+            <div class="chart-bar-row timing-bar-row" *ngFor="let b of s2Timing()">
+              <div class="bar-info"><span class="bar-model-name">{{ b.label }}</span></div>
+              <div class="bar-track"><div class="bar-fill" [style.width.%]="timingBarWidth(b.share)"></div></div>
+              <div class="bar-val-badge">{{ b.share * 100 | number:'1.1-1' }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live timeline simulator -->
+        <div class="panel-card mb-6">
+          <div class="panel-header">
+            <h3 class="panel-title">🔮 Live timeline simulator</h3>
+            <span class="panel-sub">POST /api/stage2/predict · Pure PHP</span>
+          </div>
+
+          <div class="presets-bar">
+            <span class="presets-label">⚡ Scenarios:</span>
+            <button class="preset-btn btn-danger-soft" (click)="applyStage2Preset('high-risk')">🔴 High-risk OTA</button>
+            <button class="preset-btn btn-success-soft" (click)="applyStage2Preset('safe-resort')">🟢 Family resort</button>
+            <button class="preset-btn btn-blue-soft" (click)="applyStage2Preset('corporate')">🔵 Corporate</button>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-form-card">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="s2-hotel" class="form-label">Hotel</label>
+                  <select id="s2-hotel" class="form-control" [(ngModel)]="simForm.hotel">
+                    <option value="City Hotel">City Hotel</option>
+                    <option value="Resort Hotel">Resort Hotel</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="s2-deposit" class="form-label">Deposit Type</label>
+                  <select id="s2-deposit" class="form-control" [(ngModel)]="simForm.deposit_type">
+                    <option value="No Deposit">No Deposit</option>
+                    <option value="Non Refund">Non Refund</option>
+                    <option value="Refundable">Refundable</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="s2-segment" class="form-label">Market Segment</label>
+                  <select id="s2-segment" class="form-control" [(ngModel)]="simForm.market_segment">
+                    <option value="Online TA">Online TA</option>
+                    <option value="Offline TA/TO">Offline TA/TO</option>
+                    <option value="Direct">Direct</option>
+                    <option value="Corporate">Corporate</option>
+                    <option value="Groups">Groups</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="s2-requests" class="form-label">Special Requests</label>
+                  <input id="s2-requests" type="number" min="0" max="5" class="form-control" [(ngModel)]="simForm.total_of_special_requests">
+                </div>
+                <div class="form-group col-span-2">
+                  <div class="slider-header"><label for="s2-lead" class="form-label">Lead time</label><span class="slider-val">{{ simForm.lead_time }} days</span></div>
+                  <input id="s2-lead" type="range" min="0" max="400" class="custom-range" [(ngModel)]="simForm.lead_time">
+                </div>
+                <div class="form-group col-span-2">
+                  <div class="slider-header"><label for="s2-elapsed" class="form-label">Days since booking (still active)</label>
+                    <span class="slider-val">{{ s2DaysElapsed }} d · {{ simForm.lead_time - s2DaysElapsed }} d to arrival</span></div>
+                  <input id="s2-elapsed" type="range" min="0" [attr.max]="simForm.lead_time" class="custom-range" [(ngModel)]="s2DaysElapsed">
+                </div>
+                <div class="form-group">
+                  <label for="s2-otb" class="form-label">Rooms on the books (same night)</label>
+                  <input id="s2-otb" type="number" min="0" class="form-control" [(ngModel)]="s2Otb.otb_same_night">
+                </div>
+                <div class="form-group">
+                  <label for="s2-rate" class="form-label">Hotel cancel rate, last 30d</label>
+                  <input id="s2-rate" type="number" min="0" max="2" step="0.01" class="form-control" [(ngModel)]="s2Otb.recent_cancel_rate_30d">
+                </div>
+                <div class="form-group col-span-2">
+                  <label for="s2-vol" class="form-label">Hotel booking volume, last 30d</label>
+                  <input id="s2-vol" type="number" min="0" max="100000" step="10" class="form-control" [(ngModel)]="s2Otb.recent_bookings_30d">
+                </div>
+              </div>
+              <div class="sim-actions">
+                <button class="predict-btn" (click)="runStage2Prediction()" [disabled]="s2Loading()">
+                  {{ s2Loading() ? 'Computing timeline…' : 'Predict cancellation timeline' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="sim-result-card">
+              <div *ngIf="s2Error()" class="sim-error-box">
+                <span class="error-icon">⚠️</span>
+                <div><div class="error-heading">Live prediction unavailable</div><p class="error-text">{{ s2Error() }}</p></div>
+              </div>
+
+              <div *ngIf="!s2Result() && !s2Error()" class="sim-empty-state">
+                <div class="empty-icon">⏳</div>
+                <div class="empty-title">Set a booking and press Predict</div>
+                <div class="empty-sub">You get a survival curve, cancellation vs no-show risk, the likely cancellation window and the best day to act.</div>
+              </div>
+
+              <ng-container *ngIf="s2Result() as r">
+                <div class="result-header">
+                  <span class="badge-pill" [ngClass]="tierClass(r.risk_tier)">{{ r.risk_tier }} RISK</span>
+                  <span class="panel-sub">{{ r.days_remaining }} days to arrival</span>
+                </div>
+                <div class="s2-stat-grid">
+                  <div><span class="stat-name">Remaining attrition</span><span class="stat-num">{{ r.total_attrition_probability * 100 | number:'1.1-1' }}%</span></div>
+                  <div><span class="stat-name">Cancel / No-show</span><span class="stat-num">{{ r.early_cancel_probability * 100 | number:'1.1-1' }}% / {{ r.noshow_probability * 100 | number:'1.1-1' }}%</span></div>
+                  <div><span class="stat-name">Likely cancel window</span>
+                    <span class="stat-num" *ngIf="r.cancel_iqr_days_from_booking">day {{ r.cancel_iqr_days_from_booking[0] }}–{{ r.cancel_iqr_days_from_booking[1] }}</span>
+                    <span class="stat-num" *ngIf="!r.cancel_iqr_days_from_booking">—</span></div>
+                  <div><span class="stat-name">Act by</span><span class="stat-num">{{ r.optimal_intervention_days_before_arrival }} d before arrival</span></div>
+                </div>
+
+                <svg [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" class="s2-chart" role="img" aria-label="Predicted booking timeline">
+                  <rect *ngIf="r.cancel_iqr_days_from_booking"
+                    [attr.x]="sx(r.cancel_iqr_days_from_booking[0], resultXMax())" [attr.y]="chart.padT"
+                    [attr.width]="sx(r.cancel_iqr_days_from_booking[1], resultXMax()) - sx(r.cancel_iqr_days_from_booking[0], resultXMax()) + 1"
+                    [attr.height]="chart.h - chart.padT - chart.padB" class="s2-band" />
+                  <g *ngFor="let t of yTicks()">
+                    <line [attr.x1]="chart.padL" [attr.x2]="chart.w - chart.padR" [attr.y1]="sy(t)" [attr.y2]="sy(t)" class="s2-grid" />
+                    <text [attr.x]="chart.padL - 6" [attr.y]="sy(t) + 4" class="s2-axis" text-anchor="end">{{ t * 100 }}%</text>
+                  </g>
+                  <text *ngFor="let t of xTicks(resultXMax())" [attr.x]="sx(t, resultXMax())" [attr.y]="chart.h - 12" class="s2-axis" text-anchor="middle">{{ t }}d</text>
+                  <line [attr.x1]="sx(r.optimal_intervention_day, resultXMax())" [attr.x2]="sx(r.optimal_intervention_day, resultXMax())"
+                    [attr.y1]="chart.padT" [attr.y2]="chart.h - chart.padB" class="s2-marker" />
+                  <path [attr.d]="resultPath('conditional_survival')" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path [attr.d]="resultPath('conditional_cancel_cif')" fill="none" stroke="#f43f5e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <path [attr.d]="resultPath('conditional_noshow_cif')" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <div class="s2-legend">
+                  <span><i style="background:#3b82f6"></i>Still booked</span>
+                  <span><i style="background:#f43f5e"></i>Cancelled</span>
+                  <span><i style="background:#f59e0b"></i>No-show</span>
+                  <span><i class="s2-legend-band"></i>Likely cancel window</span>
+                  <span><i style="background:#10b981"></i>Act-by day</span>
+                </div>
+
+                <div class="recommendation-box mt-6">
+                  <div class="rec-title">Recommended action</div>
+                  <div class="rec-body">{{ r.intervention_recommendation }}</div>
+                </div>
+
+                <div class="factors-section" *ngIf="r.contributing_factors?.length">
+                  <div class="factors-title">What drives this booking's risk</div>
+                  <div class="factors-list">
+                    <div class="factor-item" *ngFor="let f of r.contributing_factors"
+                      [class.factor-risk]="f.direction === 'risk'" [class.factor-safe]="f.direction === 'safe'">
+                      <div class="factor-header"><strong>{{ f.label }}</strong><span>{{ f.impact }}</span></div>
+                      <div class="factor-detail">{{ f.detail }}</div>
+                    </div>
+                  </div>
+                  <p class="factors-disclaimer">{{ r.explanation_note }}</p>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+
 
   </main>
 
   <!-- Footer -->
   <footer class="app-footer">
     <div class="footer-container">
-      <p>Hotel Cancellation Research & ML Evaluation Platform · Angular 22 & Flask</p>
-      <p class="footer-sub">Antonio et al. (2019) · Data Leakage Auditing · Protocol 1 vs 2 vs 3 · TabNet Verification
+      <p>Hotel Cancellation Research & ML Evaluation Platform · Angular 22 & Pure PHP API</p>
+      <p class="footer-sub">Antonio et al. (2019) · Data Leakage Auditing · Protocols 1–3 · TabNet Verification · Stage 2 DC-CRH
       </p>
     </div>
   </footer>
