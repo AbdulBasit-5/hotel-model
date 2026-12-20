@@ -228,6 +228,32 @@ Generates the optimized static distribution inside `frontend/dist/frontend/brows
 
 ---
 
+## 🐳 Run with Docker Compose
+
+Requires Docker Desktop (running). From the project root:
+
+```bash
+docker compose up --build        # build both images and start them
+docker compose up -d             # or start in the background
+docker compose ps                # backend should show Up (healthy), frontend Up
+docker compose down              # stop and remove the containers
+```
+
+Open http://localhost:4200. Nginx serves the built dashboard and forwards `/api/*` to the Flask container, so the live simulator (Stage 1 and Stage 2) works. The API is also published at http://localhost:5000/api/health.
+
+| File | Purpose |
+|---|---|
+| `backend/Dockerfile` | Python 3.11 image with the requirements, the API and both trained models. The code sits in `/app/backend` because `app.py` and the survival model import the `backend` package |
+| `frontend/Dockerfile` | Multi-stage: Node 22 builds the Angular dashboard, Nginx serves it |
+| `frontend/nginx.conf` | Serves the dashboard and proxies `/api/` to the backend container |
+| `frontend/public/app-config.js` | Runtime API address. Empty on GitHub Pages (static mode); the Docker image sets it to the page's own address |
+| `compose.yaml` | Runs both services; the frontend starts once the backend health check passes |
+| `*/.dockerignore` | Keeps `node_modules`, virtual environments, caches, tests and Git metadata out of the images |
+
+The `docker` job in `.github/workflows/ci.yml` builds both images on every push and pull request, starts them, and checks the dashboard, `/api/health`, a Stage 1 prediction and a Stage 2 prediction through the Nginx proxy.
+
+---
+
 ## 🌐 GitHub Pages Deployment & Actions
 
 ### 1. Workflows Included
@@ -235,6 +261,7 @@ Generates the optimized static distribution inside `frontend/dist/frontend/brows
   * Triggered on pushes and pull requests to `main`.
   * Runs backend test suite via pytest.
   * Runs Angular unit tests and validates production compilation.
+  * Builds both Docker images, starts them with Docker Compose and smoke-tests the dashboard and both prediction APIs.
 * **`.github/workflows/pages.yml`**:
   * Triggered on pushes to `main` impacting frontend or manual dispatch.
   * Builds Angular with `--base-href "/${{ github.event.repository.name }}/"`.
