@@ -1,0 +1,5 @@
+# Optional: only needed for `python -m backend.train_survival --with-legacy`,
+# which re-runs the CoxPH / XGBoost-Cox / XGBoost-AFT survival baselines.
+-r requirements.txt
+lifelines>=0.29.0
+xgboost>=2.1.0

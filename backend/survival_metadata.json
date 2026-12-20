@@ -1,0 +1,63 @@
+{
+  "model_name": "DC-CRH (Dual-Clock Competing-Risk Hazard Boosting)",
+  "model_short_name": "DC-CRH",
+  "evaluation_protocol": "P3 time-based, dedup (unified model, both hotels, 87,396 unique bookings)",
+  "competing_events": {
+    "0": "Check-Out (censored at arrival)",
+    "1": "Canceled",
+    "2": "No-Show"
+  },
+  "novelties": [
+    "Competing risks: cancellation and no-show modelled as separate outcomes (paper: single event).",
+    "Dual-clock hazard: intervals cut on days-since-booking AND days-before-arrival, isolating the arrival day.",
+    "On-the-books demand context: rooms already held for the same night and recent hotel-wide cancellation pressure, computed leakage-safe.",
+    "Dynamic landmark prediction: remaining risk for a booking that is still active N days before arrival.",
+    "Recency recalibration: cloglog correction of the cumulative hazard learned on the newest training bookings.",
+    "Honest evaluation: deduplicated, out-of-time split, Ctd + IPCW IBS against a Kaplan-Meier baseline (IPA), calibration and bootstrap CIs."
+  ],
+  "metrics": {
+    "c_index_td": 0.7801,
+    "ibs": 0.1796,
+    "brier_30d": 0.1683,
+    "arrival_auc": 0.8567,
+    "cancel_auc": 0.8568,
+    "noshow_auc": 0.6555,
+    "auc_7d": 0.7871,
+    "auc_30d": 0.8038,
+    "auc_90d": 0.8209,
+    "arrival_ece": 0.0424,
+    "arrival_brier": 0.1491,
+    "fit_seconds": 102.4,
+    "ibs_km": 0.2225,
+    "ipa": 0.1928
+  },
+  "calibration_recency_params": {
+    "a": -0.0857,
+    "b": 0.735
+  },
+  "otb_defaults": {
+    "Resort Hotel": {
+      "otb_same_night": 16.0,
+      "recent_cancel_rate_30d": 0.2115,
+      "recent_bookings_30d": 1201.0
+    },
+    "City Hotel": {
+      "otb_same_night": 27.0,
+      "recent_cancel_rate_30d": 0.2951,
+      "recent_bookings_30d": 2231.0
+    }
+  },
+  "dataset_summary": {
+    "unique_bookings": 87396,
+    "canceled_count": 23011,
+    "noshow_count": 1014,
+    "checkout_count": 63371,
+    "median_days_from_booking_to_cancel": 13,
+    "median_days_before_arrival_when_canceled": 38,
+    "same_day_cancellations": 3164,
+    "arrival_day_cancellations": 762,
+    "clipped_below_zero": 0,
+    "clipped_above_lead_time": 0
+  },
+  "quick_run": false
+}
