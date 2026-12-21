@@ -1,8 +1,12 @@
 __pycache__
 *.pyc
+*.joblib
+*.py
+requirements*.txt
 .pytest_cache
 tests
 venv
 .venv
 .env
 .env.*
+.htaccess

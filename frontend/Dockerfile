@@ -6,7 +6,7 @@ RUN npm ci
 COPY . .
 RUN npx ng build --configuration production
 
-# Stage 2: serve it with Nginx and proxy /api to the Flask container
+# Stage 2: serve it with Nginx and proxy /api to the PHP backend container
 FROM nginx:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html

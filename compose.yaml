@@ -5,11 +5,11 @@ services:
     ports:
       - "5000:5000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"]
+      test: ["CMD", "php", "-r", "exit(strpos((string)@file_get_contents('http://127.0.0.1:5000/api/health'), 'healthy') !== false ? 0 : 1);"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 10s
 
   frontend:
     build: ./frontend

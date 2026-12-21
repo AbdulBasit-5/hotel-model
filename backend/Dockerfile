@@ -1,12 +1,16 @@
-FROM python:3.11-slim
+# Lightweight pure-PHP 8.4 runtime (no Python or ML libraries needed at runtime)
+FROM php:8.4-cli-alpine
+
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
+
+ENV PHP_CLI_SERVER_WORKERS=4 \
     PORT=5000
-COPY requirements.txt /app/backend/requirements.txt
-RUN pip install --no-cache-dir -r /app/backend/requirements.txt
-# The code lives in /app/backend because app.py and the saved survival model
-# import it as the "backend" package (from backend.survival_utils import ...).
-COPY . /app/backend
+
+COPY index.php /app/index.php
+COPY src/ /app/src/
+COPY data/ /app/data/
+COPY model_metadata.json survival_metadata.json /app/
+
 EXPOSE 5000
-CMD ["python", "backend/app.py"]
+
+CMD ["php", "-d", "memory_limit=256M", "-S", "0.0.0.0:5000", "/app/index.php"]
