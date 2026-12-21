@@ -1,0 +1,8 @@
+---
+# Monitoring & diagnostic packages ensured across all hotel containers
+monitoring_packages:
+  - curl
+  - htop
+  - procps
+
+status_script_path: /usr/local/bin/container-status.sh
