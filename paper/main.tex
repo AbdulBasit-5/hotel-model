@@ -1,0 +1,445 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{brandBlue}{HTML}{2563EB}
+\definecolor{brandCyan}{HTML}{0891B2}
+\definecolor{brandRose}{HTML}{E11D48}
+\definecolor{brandEmerald}{HTML}{059669}
+\definecolor{brandAmber}{HTML}{D97706}
+\definecolor{brandViolet}{HTML}{7C3AED}
+\definecolor{slateBg}{HTML}{F8FAFC}
+\definecolor{slateBorder}{HTML}{CBD5E1}
+
+\begin{document}
+
+\title{Leakage-Aware Hotel Booking Cancellation Prediction and Dual-Clock Competing-Risk Survival Analysis: A Reproducible Pure-PHP, Angular, and Cloud-Automated Platform}
+
+% Replace placeholders below with your team/course details before submitting.
+\author{Mutwassim~Haider,~\IEEEmembership{Author~Placeholder~1},
+        Abdul~Basit,~\IEEEmembership{Author~Placeholder~2}%
+\thanks{Department of Computer Science / Software Engineering, [University Name].
+Contact: \texttt{[author@university.edu]}.
+Repository: \url{https://github.com/AbdulBasit-5/hotel-model}.}}
+
+\markboth{Capstone Research Manuscript, December~2026}%
+{Haider et al.: Leakage-Aware Hotel Cancellation Prediction and DC-CRH Survival Analysis}
+
+\maketitle
+
+\begin{abstract}
+Hotel booking cancellation prediction is widely benchmarked on the public Hotel Booking Demand dataset, yet many published results suffer from two methodological flaws: post-outcome target leakage and severe exact-row duplication across naive random splits. In this paper, we present a two-stage empirical study paired with a fully reproducible, containerized multi-technology deployment. First, in \textbf{Stage~1 (binary cancellation)}, we evaluate five classical and gradient-boosted baselines plus a reproduced TabNet model across three progressively stricter protocols: raw random splits (P1), deduplicated random splits (P2), and chronological deduplicated splits (P3). Removing the 31,994 exact duplicate records (26.8\% of the 119,390 bookings) and enforcing chronological evaluation lowers best-model AUC-ROC from 0.9626 to 0.8911 on the Resort Hotel (H1) and from 0.9573 to 0.8360 on the City Hotel (H2), quantifying the optimism induced by leaky evaluation. Second, in \textbf{Stage~2 (time-to-cancellation)}, we introduce \textbf{Dual-Clock Competing-Risk Hazard Boosting (DC-CRH)}, a discrete-time survival model that separates cancellations from no-shows, cuts booking timelines on both elapsed and countdown-to-arrival clocks, incorporates leakage-safe on-the-books demand context, supports dynamic landmark re-scoring, and applies complementary log-log (cloglog) recency recalibration. Under the honest P3 protocol, DC-CRH achieves time-dependent concordance ($C_{\mathrm{td}}$) of 0.8190 (95\% CI: 0.8089--0.8263) on H1 and 0.7487 (95\% CI: 0.7413--0.7559) on H2, reducing Integrated Brier Score by 27.0\% and 15.9\% relative to Kaplan--Meier baselines and roughly halving arrival Expected Calibration Error. Finally, we deploy both models inside a \textbf{pure PHP~8.4 inference engine} (zero Python runtime dependency, numerical parity error $\le 5.55 \times 10^{-16}$) coupled with an \textbf{Angular~22 dashboard}, decoupled and end-to-end GitHub Actions CI, Docker Compose containers, AWS EC2 hosting, and idempotent Ansible monitoring automation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hotel booking cancellation, data leakage, duplicate contamination, survival analysis, competing risks, gradient boosting, PHP inference, Docker, Ansible, reproducible research
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{A}{ccurate} forecasting of hotel booking cancellations enables revenue managers to calibrate overbooking buffers, optimize deposit policies, and schedule targeted pre-arrival reminders. Most academic studies rely on the public Hotel Booking Demand dataset compiled by Antonio, de Almeida, and Nunes~\cite{antonio2019hotel}, which contains 119,390 reservations spanning July~2015 through August~2017 across two Portuguese properties: a leisure Resort Hotel (H1) and an urban City Hotel (H2).
+
+Despite strong reported metrics in recent literature, two recurring pitfalls undermine real-world validity. First, retaining post-outcome columns such as \texttt{reservation\_status} or \texttt{reservation\_status\_date} leaks the label directly. Second, 26.8\% of rows in the raw dataset are exact duplicates; under random train/test partitioning, identical reservations appear in both folds, enabling tree ensembles and neural models to memorize records rather than generalize to future arrivals. Moreover, binary classification alone answers \emph{whether} a booking will cancel, whereas operational teams also need to know \emph{when} a cancellation or no-show is likely to occur so they can intervene before the peak-risk window.
+
+Finally, research codebases frequently remain trapped in notebooks without runtime parity, automated testing, or reproducible deployment. To bridge rigorous methodology with production-grade engineering, this work makes four contributions:
+\begin{enumerate}
+  \item \textbf{Leakage Audit and Honest Benchmarking (Stage~1):} We quantify exact duplicate contamination (31,994 rows) and evaluate Logistic Regression~\cite{pedregosa2011scikit}, Random Forest~\cite{breiman2001random}, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}, CatBoost~\cite{prokhorenkova2018catboost}, and reproduced TabNet~\cite{arik2021tabnet} across three evaluation protocols (P1, P2, P3), plus a Protocol~3 ablation over post-booking operational features.
+  \item \textbf{Dual-Clock Competing-Risk Survival Model (Stage~2):} We design \textbf{DC-CRH}, extending single-event static survival modeling~\cite{duong2026hotel} with separate cancellation and no-show hazards, a dual elapsed/countdown clock, leakage-safe on-the-books (OTB) demand features, dynamic landmark prediction, and cloglog recency recalibration.
+  \item \textbf{Zero-Python Pure-PHP Inference Engine:} Both trained scikit-learn tree ensembles are exported to compact JSON artifacts and executed natively in PHP~8.4 with verified numerical parity ($\text{error} = 0.00$ for Stage~1; $\le 5.55 \times 10^{-16}$ for Stage~2 recalibrated intervals), powering 16 REST endpoints consumed by an Angular~22 dashboard.
+  \item \textbf{End-to-End Reproducible DevOps Pipeline:} We implement decoupled backend/frontend and live end-to-end GitHub Actions workflows, multi-stage Docker Compose containerization (\texttt{php:8.4-cli-alpine} and \texttt{nginx:alpine}), AWS EC2 deployment instructions, and an idempotent Ansible playbook for runtime container monitoring.
+\end{enumerate}
+
+\section{Dataset and Leakage Audit}
+
+\subsection{Dataset Composition and Duplicate Contamination}
+Table~\ref{tab:dataset} summarizes the raw and deduplicated partitions of the Hotel Booking Demand dataset~\cite{antonio2019hotel} (July~1, 2015 to August~31, 2017; 32 original columns; 37.0\% overall raw cancellation rate). Exact deduplication removes 31,994 rows (26.8\%), leaving 87,396 unique reservations. Notably, contamination is more than twice as severe in the City Hotel (32.6\%) as in the Resort Hotel (15.2\%), shifting the apparent City Hotel cancellation rate from 41.7\% down to 30.0\%.
+
+\begin{table}[!t]
+\centering
+\caption{Hotel Booking Demand Dataset: Raw vs.\ Deduplicated Summary}
+\label{tab:dataset}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Hotel & Raw Rows & Raw Cancel & Dedup Rows & Dedup Cancel & Dup.\ Share \\
+\midrule
+H1 (Resort) & 40,060 & 27.8\% & 33,968 & 23.5\% & 15.2\% (6,092) \\
+H2 (City)   & 79,330 & 41.7\% & 53,428 & 30.0\% & 32.6\% (25,902) \\
+\midrule
+\textbf{Total} & \textbf{119,390} & \textbf{37.0\%} & \textbf{87,396} & \textbf{27.5\%} & \textbf{26.8\% (31,994)} \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\footnotesize{Note: For Stage~2 competing-risk reconstruction on the 87,396 unique rows, outcomes are 63,371 Check-Outs, 23,011 Canceled (H1: 7,710; H2: 15,301), and 1,014 No-Shows (H1: 266; H2: 748; 1.16\% overall). Combined attrition (cancel + no-show) is 24,025 / 87,396 = 27.5\%.}
+\end{table}
+
+\subsection{Feature Hygiene and Leakage Controls}
+Three feature groups are enforced throughout the pipeline:
+\begin{itemize}
+  \item \textbf{Permanently Dropped (Target Leakage):} \texttt{reservation\_status} and \texttt{reservation\_status\_date} reveal the final booking outcome and are strictly excluded from all model inputs (used solely to reconstruct Stage~2 event labels and durations). \texttt{arrival\_date\_year} and helper keys are dropped during hotel-specific modeling.
+  \item \textbf{Risky Operational Columns (Ablated):} \texttt{assigned\_room\_type}, \texttt{booking\_changes}, and \texttt{days\_in\_waiting\_list} can change after booking creation. Stage~1 explicitly ablates them under Protocol~3; Stage~2 excludes them completely so every feature is available at booking time.
+  \item \textbf{Time-Honest Evaluation Protocols:} To isolate leakage effects, every experiment is evaluated under:
+  \begin{enumerate}
+    \item \emph{P1 (Random, Raw):} 80/20 random stratified split with duplicates present, mirroring naive literature setups.
+    \item \emph{P2 (Random, Dedup):} 80/20 random stratified split after removing all 31,994 exact duplicates.
+    \item \emph{P3 (Time-based, Dedup):} Strict chronological split on deduplicated bookings (training on arrivals through February~2017; testing on future unseen arrivals). This is our primary honest estimate of production generalization.
+  \end{enumerate}
+\end{itemize}
+
+\section{Methodology}
+
+\subsection{Stage~1: Binary Cancellation Benchmarking and Gate~1 Check}
+We evaluate Logistic Regression, Random Forest, XGBoost, LightGBM, and CatBoost across both hotels and all three protocols (5 random seeds where stochasticity applies), reporting mean and standard deviation for AUC-ROC, AUC-PR, F1, accuracy, precision, recall, and Brier loss. As a \emph{Gate~1} academic reproduction check against published TabNet results reported by Duong and Phan~\cite{duong2026hotel} (AUC-ROC 0.862 on H1, 0.846 on H2), we train a P1 TabNet baseline~\cite{arik2021tabnet} under the same preprocessing pipeline and compare it against both the literature and the strongest tree baseline.
+
+For fast interactive demonstration inside the web API, the deployed Stage~1 classifier is a scikit-learn \texttt{HistGradientBoostingClassifier}~\cite{pedregosa2011scikit} (200 boosting iterations, learning rate 0.08, \texttt{OrdinalEncoder} for 12 categorical columns, median imputation for 16 numeric columns) trained on an 80/20 random stratified split of raw data (AUC-ROC 0.9484, accuracy 0.8757, F1 0.8249, training time 1.6\,s). Because this demo model uses a P1-style split, the UI prominently disclaims its evaluation protocol and directs readers to P3 benchmarks for real-world expectations.
+
+\subsection{Stage~2: Dual-Clock Competing-Risk Hazard Boosting (DC-CRH)}
+To predict \emph{when} and \emph{how} a reservation exits prior to stay, we reconstruct each unique booking's timeline from \texttt{booking\_date} $= \texttt{arrival\_date} - \texttt{lead\_time}$ and \texttt{reservation\_status\_date}, defining duration $d_i = \text{clip}(t_{\mathrm{status},i} - t_{\mathrm{book},i}, 0, L_i)$ and competing event type $e_i \in \{0=\text{Check-Out (censored at arrival)},\; 1=\text{Canceled},\; 2=\text{No-Show}\}$. Across all 87,396 unique bookings, zero events required clipping below zero or above lead time. Median time from booking to cancellation is 13~days, median days before arrival when canceled is 38~days, 3,164 cancellations occur on the booking day itself, and 762 occur on arrival day.
+
+\textbf{1) Dual-Clock Person-Period Expansion:} Each booking with lead time $L_i$ is partitioned into discrete intervals defined by the union of elapsed-clock edges $E_e = \{0, 1, 4, 8, 15, 31, 61, 91, 181, 366\}$ and countdown-to-arrival edges $\{L_i - c : c \in \{90, 60, 30, 14, 7, 3, 1, 0\}\}$ clipped to $[0, L_i]$. This isolates fixed countdown spikes (such as arrival day and 3~days prior) that a single elapsed clock blurs across long-lead reservations. Six interval covariates (\texttt{t\_start}, \texttt{t\_width}, \texttt{dta\_start}, \texttt{dta\_end}, \texttt{is\_arrival\_day}, \texttt{elapsed\_frac}) are appended to static booking features.
+
+\textbf{2) Competing-Risk Discrete Hazards:} A single multiclass \texttt{HistGradientBoostingClassifier} (300 iterations, learning rate 0.08, 31 max leaves, L2 regularization 1.0, native categorical splits) estimates per-interval probabilities $[p_{i,k}^{(0)}, p_{i,k}^{(1)}, p_{i,k}^{(2)}]$ for survive, cancel, and no-show. Survival and cumulative incidence functions (CIFs) follow:
+\begin{equation}
+  S_i(k) = \prod_{j=1}^{k} p_{i,j}^{(0)}, \qquad
+  \mathrm{CIF}_{i}^{(e)}(k) = \sum_{j=1}^{k} S_i(j-1)\, p_{i,j}^{(e)}, \quad e \in \{1,2\}.
+\end{equation}
+
+\textbf{3) Leakage-Safe On-the-Books (OTB) Context:} Three demand-context features are computed using \emph{only} other bookings' booking and cancellation dates strictly preceding the target booking date: active rooms already held for the same night (\texttt{otb\_same\_night}), hotel-wide cancellation pressure over the prior 30~days (\texttt{recent\_cancel\_rate\_30d}), and prior 30-day booking volume (\texttt{recent\_bookings\_30d}).
+
+\textbf{4) Dynamic Landmark Prediction:} Given a booking still active $t_0$ days after booking ($N = L_i - t_0$ days before arrival), remaining attrition probability is computed conditionally as $P(T \le L_i \mid T \ge t_0) = 1 - S_i(L_i) / S_i(t_0)$, interpolating exponentially within the interval containing $t_0$.
+
+\textbf{5) Recency Recalibration:} To mitigate temporal drift in baseline cancellation rates between older and newer arrivals without altering ranking, we split the training arrivals 85\%/15\% chronologically, learn a two-parameter complementary log-log (cloglog) map on the newest 15\% by maximum likelihood:
+\begin{equation}
+  H_{\mathrm{cal}}(t) = \exp(a)\,[-\log S(t)]^{b}, \qquad
+  S_{\mathrm{cal}}(t) = \exp\!\big(-H_{\mathrm{cal}}(t)\big),
+\end{equation}
+and refit the hazard model on 100\% of training rows while retaining $(a,b)$. For the unified deployed model, $(a,b) = (-0.0857,\, 0.7350)$.
+
+\textbf{6) Evaluation Metrics:} We report Antolini's time-dependent concordance index ($C_{\mathrm{td}}$)~\cite{antolini2005concordance}, IPCW Integrated Brier Score (IBS)~\cite{graf1999assessment} benchmarked against a no-skill Kaplan--Meier baseline via the Index of Prediction Accuracy $\mathrm{IPA} = 1 - \mathrm{IBS}/\mathrm{IBS}_{\mathrm{KM}}$~\cite{kattan2018index}, horizon-specific AUCs (7d, 30d, 90d, and arrival), cause-specific cancel and no-show AUCs, and 10-bin arrival Expected Calibration Error (ECE). Non-parametric cohort curves use Kaplan--Meier and Aalen--Johansen estimators~\cite{aalen1978empirical}.
+
+\section{Experimental Results}
+
+\subsection{Stage~1 Benchmarks and Protocol Degradation}
+Table~\ref{tab:s1_bench} reports representative results across all three protocols, and Fig.~\ref{fig:proto_drop} visualizes the drop in best-model AUC-ROC from P1 to P3. Under P1 (raw random splits), every gradient-boosted tree model exceeds 0.948 AUC-ROC, peaking at 0.9626 (XGBoost, H1) and 0.9573 (Random Forest, H2). Eliminating exact duplicates (P2) reduces H1 top AUC-ROC by 0.0176 (to 0.9450) and H2 by 0.0577 (to 0.8996), reflecting H2's higher duplicate contamination. Enforcing chronological evaluation (P3) yields the sharpest reality check: best AUC-ROC falls to \textbf{0.8911} (CatBoost, H1) and \textbf{0.8360} (CatBoost, H2), while F1 drops from 0.826--0.861 to 0.554--0.617 and Brier loss roughly doubles.
+
+\begin{table*}[!t]
+\centering
+\caption{Stage~1 Binary Cancellation Benchmarks Across Protocols P1--P3 (Mean $\pm$ Std Where Multi-Seed)}
+\label{tab:s1_bench}
+\begin{tabular}{@{}lllrrrrrrr@{}}
+\toprule
+Hotel & Protocol & Model & AUC-ROC $\uparrow$ & AUC-PR $\uparrow$ & F1 $\uparrow$ & Acc.\ $\uparrow$ & Prec.\ $\uparrow$ & Rec.\ $\uparrow$ & Brier $\downarrow$ \\
+\midrule
+\multirow{15}{*}{H1 (Resort)}
+ & \multirow{5}{*}{P1 random, raw}
+   & XGBoost            & \textbf{0.9626}$\pm$0.0016 & 0.9163 & 0.8259 & 0.9050 & 0.8403 & 0.8121 & \textbf{0.0676} \\
+ & & LightGBM           & 0.9612$\pm$0.0014 & 0.9124 & 0.8206 & 0.9022 & 0.8360 & 0.8058 & 0.0695 \\
+ & & RandomForest       & 0.9611$\pm$0.0010 & \textbf{0.9175} & \textbf{0.8263} & \textbf{0.9068} & \textbf{0.8558} & 0.7988 & 0.0684 \\
+ & & CatBoost           & 0.9591$\pm$0.0015 & 0.9090 & 0.8175 & 0.9010 & 0.8368 & 0.7991 & 0.0708 \\
+ & & LogisticRegression & 0.9227$\pm$0.0023 & 0.8326 & 0.7305 & 0.8599 & 0.7841 & 0.6837 & 0.0979 \\
+ \cmidrule(l){2-10}
+ & \multirow{5}{*}{P2 random, dedup}
+   & XGBoost            & \textbf{0.9450}$\pm$0.0024 & \textbf{0.8411} & \textbf{0.7583} & \textbf{0.8896} & 0.7800 & \textbf{0.7378} & \textbf{0.0784} \\
+ & & LightGBM           & 0.9448$\pm$0.0028 & 0.8395 & 0.7530 & 0.8872 & 0.7748 & 0.7325 & 0.0788 \\
+ & & CatBoost           & 0.9425$\pm$0.0026 & 0.8364 & 0.7505 & 0.8869 & 0.7787 & 0.7243 & 0.0801 \\
+ & & RandomForest       & 0.9379$\pm$0.0028 & 0.8198 & 0.7429 & 0.8859 & \textbf{0.7886} & 0.7022 & 0.0832 \\
+ & & LogisticRegression & 0.9018$\pm$0.0041 & 0.7369 & 0.6445 & 0.8486 & 0.7179 & 0.5847 & 0.1042 \\
+ \cmidrule(l){2-10}
+ & \multirow{5}{*}{P3 time-based, dedup}
+   & CatBoost           & \textbf{0.8911}$\pm$0.0018 & \textbf{0.7799} & 0.5642 & 0.7755 & 0.8042 & 0.4345 & 0.1552 \\
+ & & LogisticRegression & 0.8889$\pm$0.0000 & 0.7621 & \textbf{0.5936} & \textbf{0.7785} & 0.7680 & \textbf{0.4837} & \textbf{0.1388} \\
+ & & XGBoost            & 0.8878$\pm$0.0000 & 0.7756 & 0.5755 & 0.7780 & 0.7984 & 0.4498 & 0.1622 \\
+ & & LightGBM           & 0.8866$\pm$0.0000 & 0.7768 & 0.5725 & 0.7782 & 0.8053 & 0.4441 & 0.1614 \\
+ & & RandomForest       & 0.8736$\pm$0.0013 & 0.7571 & 0.5540 & 0.7747 & \textbf{0.8195} & 0.4184 & 0.1572 \\
+\midrule
+\multirow{15}{*}{H2 (City)}
+ & \multirow{5}{*}{P1 random, raw}
+   & RandomForest       & \textbf{0.9573}$\pm$0.0015 & \textbf{0.9498} & \textbf{0.8606} & \textbf{0.8879} & \textbf{0.8939} & \textbf{0.8298} & \textbf{0.0802} \\
+ & & XGBoost            & 0.9515$\pm$0.0007 & 0.9417 & 0.8477 & 0.8766 & 0.8737 & 0.8233 & 0.0867 \\
+ & & CatBoost           & 0.9486$\pm$0.0010 & 0.9384 & 0.8447 & 0.8741 & 0.8699 & 0.8211 & 0.0892 \\
+ & & LightGBM           & 0.9482$\pm$0.0010 & 0.9376 & 0.8398 & 0.8708 & 0.8701 & 0.8115 & 0.0900 \\
+ & & LogisticRegression & 0.9078$\pm$0.0011 & 0.8879 & 0.7772 & 0.8247 & 0.8271 & 0.7331 & 0.1195 \\
+ \cmidrule(l){2-10}
+ & \multirow{5}{*}{P2 random, dedup}
+   & XGBoost            & \textbf{0.8996}$\pm$0.0023 & \textbf{0.8018} & \textbf{0.7034} & \textbf{0.8320} & 0.7490 & \textbf{0.6631} & \textbf{0.1157} \\
+ & & CatBoost           & 0.8969$\pm$0.0029 & 0.7977 & 0.6990 & 0.8306 & 0.7494 & 0.6551 & 0.1171 \\
+ & & LightGBM           & 0.8969$\pm$0.0033 & 0.7959 & 0.6962 & 0.8288 & 0.7457 & 0.6530 & 0.1175 \\
+ & & RandomForest       & 0.8895$\pm$0.0034 & 0.7833 & 0.6885 & 0.8280 & \textbf{0.7551} & 0.6328 & 0.1209 \\
+ & & LogisticRegression & 0.8394$\pm$0.0035 & 0.6817 & 0.5924 & 0.7837 & 0.6828 & 0.5232 & 0.1456 \\
+ \cmidrule(l){2-10}
+ & \multirow{5}{*}{P3 time-based, dedup}
+   & CatBoost           & \textbf{0.8360}$\pm$0.0010 & \textbf{0.7110} & \textbf{0.6166} & \textbf{0.7603} & 0.6976 & 0.5525 & \textbf{0.1612} \\
+ & & LightGBM           & 0.8336$\pm$0.0000 & 0.7079 & 0.6123 & 0.7601 & \textbf{0.7017} & 0.5432 & 0.1642 \\
+ & & XGBoost            & 0.8308$\pm$0.0000 & 0.7022 & 0.6097 & 0.7579 & 0.6967 & 0.5421 & 0.1668 \\
+ & & RandomForest       & 0.8129$\pm$0.0006 & 0.6786 & 0.5824 & 0.7491 & 0.6945 & 0.5015 & 0.1689 \\
+ & & LogisticRegression & 0.8059$\pm$0.0000 & 0.6865 & 0.6118 & 0.7509 & 0.6703 & \textbf{0.5628} & 0.1679 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar=4pt,
+  bar width=11pt,
+  width=0.98\columnwidth,
+  height=5.2cm,
+  ymin=0.72, ymax=1.00,
+  ylabel={Best AUC-ROC},
+  symbolic x coords={P1 (Raw), P2 (Dedup), P3 (Time)},
+  xtick=data,
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=2,font=\scriptsize,draw=none},
+  nodes near coords,
+  nodes near coords style={font=\tiny,/pgf/number format/.cd,fixed,fixed zerofill,precision=3},
+  grid=major,
+  grid style={dashed,gray!30},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize}
+]
+\addplot[fill=brandViolet!80,draw=brandViolet] coordinates {(P1 (Raw),0.9626) (P2 (Dedup),0.9450) (P3 (Time),0.8911)};
+\addplot[fill=brandCyan!80,draw=brandCyan] coordinates {(P1 (Raw),0.9573) (P2 (Dedup),0.8996) (P3 (Time),0.8360)};
+\legend{H1 (Resort), H2 (City)}
+\end{axis}
+\end{tikzpicture}
+\caption{Best Stage~1 AUC-ROC across protocols P1--P3, showing how duplicate removal and chronological splitting deflate optimistic scores (H1: $-$0.0715; H2: $-$0.1213).}
+\label{fig:proto_drop}
+\end{figure}
+
+\subsection{Gate~1 TabNet Verification and Stage~1 Ablation}
+Table~\ref{tab:gate1} compares published TabNet metrics~\cite{duong2026hotel} against our reproduced P1 TabNet and strongest tree baselines. Our reproduced TabNet exceeds the literature by $+0.0808$ AUC-ROC ($+0.1286$ AUC-PR) on H1 and $+0.0839$ AUC-ROC ($+0.0896$ AUC-PR) on H2, indicating that previously reported gaps largely stem from preprocessing or tuning differences. Nevertheless, standard tree ensembles outperform TabNet on both hotels while training much faster without GPU loops.
+
+\begin{table}[!t]
+\centering
+\caption{Gate~1 Check: Published TabNet vs.\ Reproduced P1 Models}
+\label{tab:gate1}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Hotel & Pub.\ ROC & Our TabNet & Pub.\ PR & Our PR & Best P1 Tree (ROC) \\
+\midrule
+H1 (Resort) & 0.862 & 0.9428 & 0.749 & 0.8776 & XGBoost (0.9626) \\
+H2 (City)   & 0.846 & 0.9299 & 0.827 & 0.9166 & RandomForest (0.9573) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:s1_abl} shows the Protocol~3 CatBoost ablation removing \texttt{assigned\_room\_type}, \texttt{booking\_changes}, and \texttt{days\_in\_waiting\_list}. Removing these post-booking operational features causes only a modest decline ($-0.0062$ AUC-ROC on H1; $-0.0126$ on H2), confirming that strong predictive signal remains available strictly at booking time.
+
+\begin{table}[!t]
+\centering
+\caption{Stage~1 Risky-Column Ablation Under Protocol~3 (CatBoost)}
+\label{tab:s1_abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Hotel & Feature Set & AUC-ROC & AUC-PR & F1 & Brier \\
+\midrule
+H1 & All features          & 0.8880 & 0.7759 & 0.5623 & 0.1567 \\
+H1 & Without risky columns & 0.8818 & 0.7551 & 0.5460 & 0.1620 \\
+H2 & All features          & 0.8372 & 0.7133 & 0.6181 & 0.1605 \\
+H2 & Without risky columns & 0.8246 & 0.6936 & 0.5912 & 0.1681 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Stage~2: DC-CRH Survival Results and Timing Analysis}
+Table~\ref{tab:s2_bench} presents Stage~2 results across P1--P3 compared against a no-skill Kaplan--Meier baseline. Under the honest P3 protocol, DC-CRH attains $C_{\mathrm{td}} = 0.8190$ (95\% bootstrap CI: 0.8089--0.8263) on H1 and $0.7487$ (95\% CI: 0.7413--0.7559) on H2, lowering IBS from 0.2203 to 0.1609 (IPA $= 27.0\%$) and from 0.2216 to 0.1864 (IPA $= 15.9\%$), respectively. Under P2 over 3 random seeds, stability is tight: H1 $C_{\mathrm{td}} = 0.8809 \pm 0.0015$ (IBS $0.0987 \pm 0.0005$); H2 $C_{\mathrm{td}} = 0.8433 \pm 0.0013$ (IBS $0.1216 \pm 0.0012$). Under the paper-comparable P1 setting, DC-CRH reaches 0.9039 (H1) and 0.9195 (H2), though we emphasize that the reported DeepHit C-index of 0.812~\cite{duong2026hotel} has an unconfirmed split and should only be treated as indicative. The unified deployed DC-CRH model (both hotels, 87,396 unique bookings, 102.4\,s fit time) records P3 $C_{\mathrm{td}} = 0.7801$, IBS $= 0.1796$ (KM $= 0.2225$, IPA $= 19.3\%$), arrival AUC $= 0.8567$, cancel AUC $= 0.8568$, no-show AUC $= 0.6555$, and ECE $= 0.0424$.
+
+\begin{table*}[!t]
+\centering
+\caption{Stage~2 Survival Benchmarks: DC-CRH vs.\ Kaplan--Meier Baseline}
+\label{tab:s2_bench}
+\begin{tabular}{@{}lllrrrrrrrr@{}}
+\toprule
+Hotel & Protocol & Model & $C_{\mathrm{td}}$ $\uparrow$ & IBS $\downarrow$ & IPA $\uparrow$ & Arr.\ AUC & 7d / 30d / 90d AUC & No-show AUC & ECE $\downarrow$ \\
+\midrule
+\multirow{6}{*}{H1 (Resort)}
+ & P1 raw   & Kaplan--Meier & 0.5000 & 0.1643 & 0.000 & 0.6834 & 0.500 / 0.500 / 0.500 & ---    & 0.0507 \\
+ & P1 raw   & DC-CRH        & 0.9039 & 0.0954 & 0.419 & 0.9578 & 0.896 / 0.921 / 0.944 & 0.7404 & 0.0940 \\
+ & P2 dedup & Kaplan--Meier & 0.5000 & 0.1592 & 0.000 & 0.6621 & 0.500 / 0.500 / 0.500 & ---    & 0.0547 \\
+ & P2 dedup & DC-CRH        & 0.8792 & 0.0991 & 0.378 & 0.9384 & 0.873 / 0.890 / 0.921 & 0.7997 & 0.0489 \\
+ & P3 time  & Kaplan--Meier & 0.5000 & 0.2203 & 0.000 & 0.6232 & 0.500 / 0.500 / 0.500 & ---    & 0.0730 \\
+ & P3 time  & \textbf{DC-CRH} & \textbf{0.8190} & \textbf{0.1609} & \textbf{0.270} & \textbf{0.9045} & \textbf{0.828 / 0.843 / 0.859} & 0.5978 & \textbf{0.0413} \\
+\midrule
+\multirow{6}{*}{H2 (City)}
+ & P1 raw   & Kaplan--Meier & 0.5000 & 0.1944 & 0.000 & 0.6851 & 0.500 / 0.500 / 0.500 & ---    & 0.0638 \\
+ & P1 raw   & DC-CRH        & 0.9195 & 0.0834 & 0.571 & 0.9516 & 0.930 / 0.942 / 0.955 & 0.8794 & 0.0372 \\
+ & P2 dedup & Kaplan--Meier & 0.5000 & 0.1810 & 0.000 & 0.6420 & 0.500 / 0.500 / 0.500 & ---    & 0.0537 \\
+ & P2 dedup & DC-CRH        & 0.8439 & 0.1204 & 0.335 & 0.8947 & 0.850 / 0.870 / 0.878 & 0.8555 & 0.0552 \\
+ & P3 time  & Kaplan--Meier & 0.5000 & 0.2216 & 0.000 & 0.6123 & 0.500 / 0.500 / 0.500 & ---    & 0.0811 \\
+ & P3 time  & \textbf{DC-CRH} & \textbf{0.7487} & \textbf{0.1864} & \textbf{0.159} & \textbf{0.8246} & \textbf{0.756 / 0.775 / 0.796} & 0.6505 & \textbf{0.0331} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:s2_abl} isolates each DC-CRH component under P3. On-the-books demand context drives the largest ranking and arrival-AUC lift on H1 (Arr.\ AUC $0.8826 \to 0.9045$), while cloglog recency recalibration roughly halves arrival ECE on both hotels (H1: $0.0801 \to 0.0413$; H2: $0.0814 \to 0.0331$) and substantially reduces IBS without degrading arrival AUC.
+
+\begin{table}[!t]
+\centering
+\caption{Stage~2 Component Ablation Under Protocol~3}
+\label{tab:s2_abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Hotel & Variant & $C_{\mathrm{td}}$ & IBS & Arr.\ AUC & ECE & NS AUC \\
+\midrule
+H1 & A. Elapsed clock only       & 0.8128 & 0.1875 & 0.8778 & 0.1346 & 0.6740 \\
+H1 & B. + Dual clock             & 0.8156 & 0.1866 & 0.8826 & 0.1364 & 0.6769 \\
+H1 & C. + OTB demand features    & 0.8191 & 0.1746 & 0.9045 & 0.0801 & 0.6548 \\
+H1 & D. + Recency recal.\ (full) & 0.8190 & \textbf{0.1609} & \textbf{0.9045} & \textbf{0.0413} & 0.5978 \\
+\midrule
+H2 & A. Elapsed clock only       & 0.7450 & 0.1960 & 0.8209 & 0.0840 & 0.7080 \\
+H2 & B. + Dual clock             & 0.7442 & 0.1982 & 0.8214 & 0.0837 & 0.7088 \\
+H2 & C. + OTB demand features    & 0.7491 & 0.1960 & 0.8246 & 0.0814 & 0.6508 \\
+H2 & D. + Recency recal.\ (full) & 0.7487 & \textbf{0.1864} & \textbf{0.8246} & \textbf{0.0331} & 0.6505 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Dynamic landmark evaluation (Table~\ref{tab:landmarks}) highlights where the survival formulation pays off operationally: for reservations still active 7~days prior to arrival, DC-CRH improves remaining-risk AUC over a static booking-time score by $+0.0710$ on H1 ($0.8150 \to 0.8860$) and $+0.0777$ on H2 ($0.7053 \to 0.7830$), and by $+0.0923$ at 3~days prior on H2. Figure~\ref{fig:timing} shows the empirical countdown distribution motivating the dual-clock split: 3.31\% of all cancellations occur on arrival day itself, and 16.28\% occur within the final 7~days before check-in.
+
+\begin{table}[!t]
+\centering
+\caption{Dynamic Landmark Remaining-Risk AUC Under Protocol~3}
+\label{tab:landmarks}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Hotel & Days Before & Active $n$ & Event Rate & Static AUC & Elap.\ / DC-CRH \\
+\midrule
+H1 & 60 & 3,000 & 14.1\% & 0.8884 & 0.8801 / \textbf{0.8966} \\
+H1 & 30 & 3,299 & 10.3\% & 0.8738 & 0.8842 / \textbf{0.8921} \\
+H1 & 14 & 3,622 &  7.4\% & 0.8464 & 0.8791 / \textbf{0.8862} \\
+H1 &  7 & 3,768 &  3.9\% & 0.8150 & 0.8778 / \textbf{0.8860} \\
+H1 &  3 & 4,046 &  2.8\% & 0.8105 & \textbf{0.8641} / 0.8612 \\
+\midrule
+H2 & 60 & 4,853 & 15.7\% & 0.7980 & 0.8003 / \textbf{0.8008} \\
+H2 & 30 & 5,521 & 11.4\% & 0.7830 & 0.7998 / \textbf{0.8005} \\
+H2 & 14 & 6,103 &  7.8\% & 0.7558 & \textbf{0.7973} / 0.7912 \\
+H2 &  7 & 6,362 &  4.4\% & 0.7053 & 0.7785 / \textbf{0.7830} \\
+H2 &  3 & 6,614 &  2.8\% & 0.6712 & 0.7531 / \textbf{0.7635} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar,
+  width=0.96\columnwidth,
+  height=5.0cm,
+  xmin=0, xmax=32,
+  xlabel={Share of Cancellations (\%)},
+  symbolic y coords={Arrival day,1 day,2--3 days,4--7 days,8--14 days,15--30 days,31--60 days,61--90 days,91+ days},
+  ytick=data,
+  bar width=6pt,
+  nodes near coords,
+  nodes near coords style={font=\tiny,/pgf/number format/.cd,fixed,fixed zerofill,precision=1},
+  grid=major,
+  grid style={dashed,gray!30},
+  tick label style={font=\scriptsize},
+  label style={font=\footnotesize}
+]
+\addplot[fill=brandBlue!80,draw=brandBlue] coordinates {
+  (3.31,Arrival day) (1.94,1 day) (3.79,2--3 days) (7.24,4--7 days)
+  (11.06,8--14 days) (16.84,15--30 days) (18.24,31--60 days)
+  (10.57,61--90 days) (27.03,91+ days)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Empirical cancellation timing by days before arrival across the 23,011 unique cancellations (median: 38~days before arrival; 3.31\% on arrival day).}
+\label{fig:timing}
+\end{figure}
+
+\section{Reproducibility, Architecture, and DevOps Pipeline}
+
+To make every result verifiable outside a research notebook, we engineered an end-to-end delivery pipeline illustrated in Fig.~\ref{fig:arch}.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.8cm and 0.65cm,
+  box/.style={rectangle,rounded corners=4pt,draw=slateBorder,fill=slateBg,minimum width=2.45cm,minimum height=1.25cm,align=center,font=\scriptsize,thick},
+  arr/.style={-{Stealth[length=2.2mm]},thick,draw=brandBlue}
+]
+\node[box,draw=brandBlue] (n1) {\textbf{1. Research \& Training}\\Python / scikit-learn\\Stage~1 HGB + DC-CRH\\\texttt{export\_models.py}};
+\node[box,draw=brandViolet,right=of n1] (n2) {\textbf{2. Pure PHP~8.4 API}\\\texttt{index.php} + \texttt{src/*}\\JSON tree inference\\16 REST endpoints};
+\node[box,draw=brandCyan,right=of n2] (n3) {\textbf{3. Angular~22 UI}\\5 interactive tabs\\Nginx \texttt{/api} proxy\\Static fallback JSON};
+\node[box,draw=brandEmerald,right=of n3] (n4) {\textbf{4. GitHub Actions CI}\\\texttt{backend-ci.yml}\\\texttt{frontend-ci.yml}\\\texttt{integration-e2e.yml}};
+\node[box,draw=brandAmber,right=of n4] (n5) {\textbf{5. Docker \& AWS EC2}\\\texttt{compose.yaml}\\Alpine containers\\Ansible monitoring};
+\draw[arr] (n1) -- (n2);
+\draw[arr] (n2) -- (n3);
+\draw[arr] (n3) -- (n4);
+\draw[arr] (n4) -- (n5);
+\end{tikzpicture}
+\caption{End-to-end reproducible architecture from offline model training and JSON export to pure-PHP runtime inference, Angular~22 dashboard, decoupled/E2E CI, Docker Compose, AWS EC2 hosting, and Ansible runtime configuration.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Pure-PHP Runtime Inference Engine}
+Rather than bundling Python and scikit-learn into the production backend container, \texttt{backend/export\_models.py} serializes both fitted \texttt{HistGradientBoostingClassifier} pipelines—including categorical ordinal/infrequent lookup tables, median imputers, tree split nodes, categorical bitsets, baseline margins, dual-clock edges, and cloglog calibration parameters $(a,b)$—into self-contained JSON files. The PHP~8.4 engine (\texttt{backend/src/Models.php}, \texttt{Validation.php}, \texttt{Api.php}, and front controller \texttt{backend/index.php}) evaluates predictions directly with zero Python runtime dependency. Table~\ref{tab:parity} confirms exact numerical parity against scikit-learn.
+
+\begin{table}[!t]
+\centering
+\caption{Model Export Sizes and Numerical Parity vs.\ scikit-learn}
+\label{tab:parity}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Artifact & Joblib Size & Exported JSON & Max Prob.\ Error \\
+\midrule
+Stage~1 HGB (\texttt{stage1\_model.json})     & 752,906\,B   & 257,321\,B   & $0.00 \times 10^{0}$ \\
+Stage~2 DC-CRH (\texttt{stage2\_model.json})  & 1,538,181\,B & 1,610,982\,B & $2.22 \times 10^{-16}$ (raw) \\
+Stage~2 recalibrated intervals                & ---          & ---          & $5.55 \times 10^{-16}$ \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\footnotesize{Note: Shared research data file \texttt{metrics.json} (61,321\,B) is byte-identical between \texttt{backend/data/} and \texttt{frontend/public/data/}.}
+\end{table}
+
+The API exposes 16 CORS-enabled routes covering health checks (\texttt{/api/health}), dataset overview (\texttt{/api/overview}), model metadata (\texttt{/api/models}), filterable benchmarks (\texttt{/api/benchmarks}, alias \texttt{/api/metrics}), Gate~1 TabNet comparison (\texttt{/api/tabnet-comparison}), ablation (\texttt{/api/ablation}), defaults (\texttt{/api/feature-defaults}), Stage~1 single/batch prediction (\texttt{/api/predict}, \texttt{/api/predict/batch}), and Stage~2 summary, benchmarks, ablation, cohorts, and single/batch timeline prediction (\texttt{/api/stage2/*}). A dependency-free PHP test suite (\texttt{backend/tests/test\_php\_api.php}) verifies 39 assertions covering schema, filtering, validation errors (HTTP~400/404), and numerical parity against scikit-learn (39/39 passed locally on PHP~8.4.28).
+
+\subsection{Angular~22 Research Dashboard}
+The frontend (\texttt{frontend/}) presents five interactive views: (1)~\emph{Overview \& Leakage}, including raw vs.\ deduplicated impact and an architecture strip; (2)~\emph{Model Benchmarks}, supporting hotel/protocol filtering and direction-aware sorting (descending for accuracy/AUC, ascending for Brier loss); (3)~\emph{Gate~1 \& TabNet Paper}, contrasting AUC-ROC and AUC-PR against published values; (4)~\emph{Stage~1 Simulator}, with an animated SVG radial risk gauge, qualitative heuristic indicators (explicitly labeled as non-SHAP), and one-click handoff into Stage~2; and (5)~\emph{Stage~2: Time-to-Cancellation}, rendering SVG Kaplan--Meier/Aalen--Johansen curves, empirical countdown timing bars, and live competing-risk survival trajectories with likely cancellation IQR bands and counterfactual occlusion drivers. Runtime configuration uses \texttt{app-config.js} so Docker serves live predictions via Nginx while GitHub Pages degrades gracefully to static research mode without fabricating predictions.
+
+\subsection{Decoupled and End-to-End CI (GitHub Actions)}
+The repository replaces a monolithic CI script with four focused workflows under \texttt{.github/workflows/}:
+\begin{itemize}
+  \item \texttt{backend-ci.yml}: PHP~8.4 syntax lint (\texttt{php -l}), JSON integrity validation across all model/metadata artifacts, and execution of the 39-assertion PHP contract test suite.
+  \item \texttt{frontend-ci.yml}: Node~22 \texttt{npm ci}, TypeScript checks (\texttt{tsc --noEmit}), Angular unit tests (\texttt{ng test --watch=false}), production build, and output verification.
+  \item \texttt{integration-e2e.yml}: Runs independent backend and frontend gates, then launches the live PHP server (\texttt{php -S 127.0.0.1:5000 backend/index.php}) to verify \texttt{/api/health}, CORS preflight (\texttt{OPTIONS} 204), all 11 GET research routes, Stage~1 and Stage~2 POST inference parity, HTTP~400/404 handling, and byte-level \texttt{metrics.json} consistency.
+  \item \texttt{pages.yml}: Builds and publishes the static Angular dashboard to GitHub Pages.
+\end{itemize}
+
+\subsection{Containerization, AWS EC2, and Ansible Automation}
+\textbf{Docker Compose (\texttt{compose.yaml}):} The backend container (\texttt{backend/Dockerfile}) runs \texttt{php:8.4-cli-alpine} with 4 CLI server workers and a native PHP health check against \texttt{/api/health}. The frontend container (\texttt{frontend/Dockerfile}) uses a multi-stage build (\texttt{node:22-alpine} $\to$ \texttt{nginx:alpine}) that proxies \texttt{/api/} to \texttt{http://backend:5000} and injects \texttt{window.\_\_APP\_CONFIG\_\_ = \{ apiUrl: window.location.origin \}}.
+
+\textbf{AWS EC2 Deployment:} The full stack is designed for deployment on an Ubuntu~24.04~LTS EC2 instance (with 20\,GB \texttt{gp3} storage, optional 2\,GB swap on Free Tier instances, and inbound Security Group rules for SSH~22, dashboard~4200, and API~5000) via \texttt{git clone}, \texttt{cp .env.example .env}, and \texttt{docker compose up -d --build}. Live endpoint placeholder: \url{http://[AWS-EC2-PUBLIC-IP]:4200}.
+
+\textbf{Ansible Automation (\texttt{ansible/}):} Using \texttt{inventory.ini} and the \texttt{community.docker.docker} connection plugin, \texttt{install\_monitoring.yml} targets both running containers (\texttt{hotel-backend} and \texttt{hotel-frontend}). It idempotently bootstraps \texttt{python3} if absent in minimal Alpine images, installs \texttt{curl}, \texttt{htop}, and \texttt{procps} via \texttt{community.general.apk} (with Debian \texttt{apt} fallback), deploys a diagnostic script at \texttt{/usr/local/bin/container-status.sh}, verifies package versions, asserts healthy API responses with both models loaded, and reports \texttt{changed=0, failed=0} on subsequent runs.
+
+\section{Discussion and Honest Limitations}
+Reporting realistic bounds is central to scientific integrity. First, the \textbf{deployed Stage~1 demo model} uses a P1-style random split for interactive demonstration, so its 0.9484 AUC-ROC overstates future performance; Protocol~3 benchmarks (0.8911 H1, 0.8360 H2) reflect honest expectations. Its Stage~1 explanations are qualitative domain heuristics, not causal SHAP values, and its probabilities are uncalibrated raw tree outputs. Second, in \textbf{Stage~2}, the dual clock contributes modestly to whole-curve metrics; its primary benefit appears close to arrival (7d and 3d landmarks), while the elapsed-only model slightly edges DC-CRH at 14~days on H2 (0.7973 vs.\ 0.7912) and 3~days on H1 (0.8641 vs.\ 0.8612). Third, \textbf{no-show prediction remains weak} (1.16\% base rate; P3 no-show AUC 0.5978 on H1 and 0.6505 on H2), and recency recalibration lowers H1 no-show AUC (0.6548 $\to$ 0.5978) while cutting overall arrival ECE nearly in half. Fourth, check-outs are censored at arrival, so censoring correlates with lead time; marginal Kaplan--Meier IPCW weights assume independent censoring. Finally, because \texttt{hotel\_bookings.csv} is excluded from Git by \texttt{.gitignore}, external readers retraining from scratch must supply the public dataset~\cite{antonio2019hotel}; live inference works immediately from the committed exported JSON models.
+
+\section{Conclusion}
+We demonstrated how duplicate contamination and random splitting substantially inflate reported hotel cancellation metrics, and presented \textbf{DC-CRH}, a dual-clock competing-risk survival model that separates cancellations from no-shows, leverages leakage-safe OTB demand features, recalibrates baseline drift, and improves remaining-risk ranking close to arrival. By exporting both ensembles to JSON for a pure PHP~8.4 runtime with near-machine-epsilon parity, pairing them with an Angular~22 dashboard, and wrapping the stack in decoupled/E2E GitHub Actions CI, Docker Compose, AWS EC2 deployment, and idempotent Ansible automation, the project delivers a reproducible bridge from empirical machine learning research to operational web software.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
